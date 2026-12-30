@@ -3,120 +3,542 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>JUNGLE VR — Forest</title>
+<title>JUNGLE VR — Gorilla Forest</title>
 <style>
-*{box-sizing:border-box;user-select:none}
-html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#08130a;font-family:'Segoe UI',Arial,sans-serif}
-canvas{display:block}
-#menu{position:fixed;inset:0;z-index:10;display:grid;place-items:center;background:radial-gradient(circle at center,#2c5833 0%,#071109 80%);color:#fff;text-align:center}
-.panel{width:min(92%,470px);padding:32px;background:rgba(9,22,13,0.88);border:2px solid #568c5c;border-radius:14px;box-shadow:0 24px 60px rgba(0,0,0,0.65)}
-.logo{font-size:40px;font-weight:900;letter-spacing:5px;color:#daf7cf;text-shadow:0 4px 0 #19361d}
-.sub{font-size:11px;letter-spacing:3px;color:#97c98f;margin-top:6px;font-weight:700}
-button{cursor:pointer;border:0;border-radius:8px;font-weight:900;transition:transform .1s}
-button:active{transform:scale(0.97)}
-#enter{width:100%;padding:18px;margin-top:24px;background:#8ee371;color:#0c210e;font-size:16px;letter-spacing:2px;box-shadow:0 4px 0 #488634}
-#enter:disabled{opacity:.45;cursor:not-allowed}
-#desktopBtn,#calBtn{width:100%;padding:12px;margin-top:10px;background:#1c3a23;color:#bfe6b7;font-size:12px;letter-spacing:1.5px;border:1px solid #3c6a43}
-#message{font-size:13px;color:#d2e7cf;line-height:1.5;margin-top:16px}
-#debug{font-size:11px;color:#84ab80;margin-top:8px}
-#hud{position:fixed;left:14px;bottom:14px;color:#dcf6d4;font-size:12px;font-weight:700;z-index:4;pointer-events:none;text-shadow:0 1px 3px #000}
-#music{display:none;position:fixed;right:14px;bottom:14px;z-index:5;padding:10px 14px;background:#18381f;color:#dcf6d4;border:1px solid #598c58;font-size:12px}
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #0a140b;
+    font-family: 'Trebuchet MS', 'Segoe UI', Impact, sans-serif;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* Gorilla-Style Wooden Board Start Menu */
+  #gorillaMenu {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: radial-gradient(circle at 50% 35%, rgba(34, 68, 38, 0.78), rgba(6, 14, 8, 0.94));
+    backdrop-filter: blur(6px);
+  }
+  .wood-board {
+    width: min(95vw, 560px);
+    background:
+      repeating-linear-gradient(
+        0deg,
+        #5e3b20 0px,
+        #5e3b20 38px,
+        #422713 38px,
+        #422713 42px
+      );
+    border: 6px solid #2b180b;
+    border-radius: 18px;
+    box-shadow:
+      0 28px 70px rgba(0, 0, 0, 0.8),
+      inset 0 0 0 3px #7d512d,
+      inset 0 0 30px rgba(0, 0, 0, 0.55);
+    padding: 24px 26px;
+    color: #f7eedc;
+    position: relative;
+  }
+  .nail {
+    position: absolute;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #9aa3ab, #33393e);
+    box-shadow: 0 2px 3px rgba(0,0,0,0.7);
+  }
+  .nail.tl { top: 12px; left: 12px; }
+  .nail.tr { top: 12px; right: 12px; }
+  .nail.bl { bottom: 12px; left: 12px; }
+  .nail.br { bottom: 12px; right: 12px; }
+
+  .chalk-header {
+    background: #1a241c;
+    border: 4px solid #382110;
+    border-radius: 12px;
+    padding: 16px 14px;
+    text-align: center;
+    box-shadow: inset 0 4px 14px rgba(0,0,0,0.75);
+    margin-bottom: 16px;
+  }
+  .game-title {
+    font-size: clamp(30px, 6vw, 44px);
+    font-weight: 900;
+    letter-spacing: 4px;
+    color: #e9f7e1;
+    text-shadow: 0 4px 0 #1f4222, 0 0 18px rgba(154, 235, 130, 0.35);
+    margin: 0;
+  }
+  .game-badge {
+    display: inline-block;
+    margin-top: 6px;
+    padding: 3px 12px;
+    background: #335c36;
+    border: 1px solid #74b86e;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 2px;
+    color: #d6f7cc;
+  }
+
+  .board-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  @media (max-width: 460px) {
+    .board-grid { grid-template-columns: 1fr; }
+  }
+
+  .plank-card {
+    background: rgba(24, 15, 8, 0.72);
+    border: 2px solid #784f2c;
+    border-radius: 10px;
+    padding: 10px 12px;
+  }
+  .plank-label {
+    font-size: 10px;
+    font-weight: 900;
+    letter-spacing: 1.8px;
+    color: #c9a781;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+
+  .preset-row {
+    display: flex;
+    gap: 6px;
+  }
+  .preset-btn {
+    flex: 1;
+    padding: 8px 4px;
+    font-size: 11px;
+    font-weight: 900;
+    border-radius: 7px;
+    border: 2px solid #4a3019;
+    background: #332010;
+    color: #d6c3ad;
+    cursor: pointer;
+    transition: all 0.12s ease;
+  }
+  .preset-btn.active {
+    background: #67b858;
+    border-color: #b8f5aa;
+    color: #0d210e;
+    box-shadow: 0 3px 0 #2e6325;
+  }
+
+  .slider-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  input[type="range"] {
+    flex: 1;
+    accent-color: #7ad968;
+    cursor: pointer;
+  }
+  .val-tag {
+    font-size: 12px;
+    font-weight: 900;
+    color: #9ef089;
+    min-width: 44px;
+    text-align: right;
+  }
+
+  .btn-primary {
+    width: 100%;
+    padding: 16px;
+    font-size: 18px;
+    font-weight: 900;
+    letter-spacing: 2px;
+    color: #0b210d;
+    background: linear-gradient(180deg, #9ef285 0%, #68c951 100%);
+    border: 3px solid #254f1d;
+    border-radius: 12px;
+    box-shadow: 0 6px 0 #244f1c, 0 10px 20px rgba(0,0,0,0.45);
+    cursor: pointer;
+    transition: transform 0.08s ease;
+  }
+  .btn-primary:active:not(:disabled) {
+    transform: translateY(3px);
+    box-shadow: 0 3px 0 #244f1c;
+  }
+  .btn-primary:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .btn-secondary {
+    width: 100%;
+    margin-top: 10px;
+    padding: 11px;
+    font-size: 12px;
+    font-weight: 900;
+    letter-spacing: 1.5px;
+    color: #f3e4cf;
+    background: #332011;
+    border: 2px solid #7c522e;
+    border-radius: 10px;
+    cursor: pointer;
+  }
+  .btn-secondary:hover {
+    background: #422a17;
+  }
+
+  #statusBanner {
+    margin-top: 12px;
+    padding: 9px 12px;
+    background: rgba(12, 22, 14, 0.85);
+    border: 1px solid #49754b;
+    border-radius: 8px;
+    font-size: 12px;
+    color: #cbe6c5;
+    text-align: center;
+    line-height: 1.45;
+  }
+
+  /* In-Game Minimal HUD */
+  #hudBar {
+    position: fixed;
+    left: 14px;
+    bottom: 14px;
+    z-index: 10;
+    background: rgba(14, 24, 15, 0.78);
+    border: 2px solid #4d7c4f;
+    border-radius: 10px;
+    padding: 8px 14px;
+    color: #dcf7d5;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.8px;
+    pointer-events: none;
+  }
+  #hudControls {
+    position: fixed;
+    right: 14px;
+    bottom: 14px;
+    z-index: 12;
+    display: flex;
+    gap: 8px;
+  }
+  .mini-btn {
+    padding: 9px 13px;
+    background: rgba(24, 42, 26, 0.88);
+    border: 2px solid #598f5b;
+    border-radius: 9px;
+    color: #e2f8dc;
+    font-size: 12px;
+    font-weight: 900;
+    cursor: pointer;
+  }
 </style>
 </head>
 <body>
-<div id="menu">
- <div class="panel">
-  <div class="logo">JUNGLE VR</div>
-  <div class="sub">FOREST ARENA · PINCH-CLIMB &amp; FLOOR PUSH</div>
-  <button id="enter" disabled>CHECKING VR...</button>
-  <button id="desktopBtn">DESKTOP PREVIEW (WASD + MOUSE + E PINCH)</button>
-  <button id="calBtn">AUTO-FLOOR OFFSET: 0.00m</button>
-  <div id="message">Building upgraded forest &amp; collision world...</div>
-  <div id="debug"></div>
- </div>
+
+<!-- GORILLA WOODEN START MENU -->
+<div id="gorillaMenu">
+  <div class="wood-board">
+    <div class="nail tl"></div>
+    <div class="nail tr"></div>
+    <div class="nail bl"></div>
+    <div class="nail br"></div>
+
+    <div class="chalk-header">
+      <h1 class="game-title">JUNGLE VR</h1>
+      <div class="game-badge">GORILLA FOREST · HEAD-SYNCED FLOOR &amp; PINCH CLIMB</div>
+    </div>
+
+    <div class="board-grid">
+      <div class="plank-card">
+        <div class="plank-label">Graphics Preset</div>
+        <div class="preset-row">
+          <button class="preset-btn" data-quality="quest">QUEST 90Hz</button>
+          <button class="preset-btn active" data-quality="high">HIGH</button>
+          <button class="preset-btn" data-quality="ultra">ULTRA</button>
+        </div>
+      </div>
+
+      <div class="plank-card">
+        <div class="plank-label">Head-to-Floor Trim</div>
+        <div class="slider-row">
+          <input id="floorSlider" type="range" min="-0.35" max="0.45" step="0.01" value="0.00">
+          <span id="floorVal" class="val-tag">0.00m</span>
+        </div>
+      </div>
+
+      <div class="plank-card">
+        <div class="plank-label">Monkey Fur Color</div>
+        <div class="preset-row" id="furRow">
+          <button class="preset-btn active" data-fur="0x4a3121" style="background:#4a3121;color:#fff">BROWN</button>
+          <button class="preset-btn" data-fur="0x24272b" style="background:#24272b;color:#fff">CHARCOAL</button>
+          <button class="preset-btn" data-fur="0xb85628" style="background:#b85628;color:#fff">LAVA</button>
+          <button class="preset-btn" data-fur="0x2f6b47" style="background:#2f6b47;color:#fff">MOSS</button>
+        </div>
+      </div>
+
+      <div class="plank-card">
+        <div class="plank-label">Push Power</div>
+        <div class="slider-row">
+          <input id="pushSlider" type="range" min="1.0" max="1.9" step="0.05" value="1.40">
+          <span id="pushVal" class="val-tag">1.40x</span>
+        </div>
+      </div>
+    </div>
+
+    <button id="enterVrBtn" class="btn-primary" disabled>CHECKING QUEST VR...</button>
+    <button id="desktopBtn" class="btn-secondary">DESKTOP EXPLORE MODE (WASD + MOUSE + E PINCH)</button>
+
+    <div id="statusBanner">Initializing procedural forest textures, roots, and collision world...</div>
+  </div>
 </div>
-<div id="hud">FOREST READY</div>
-<button id="music">♫ AUDIO ON</button>
+
+<!-- IN-GAME HUD -->
+<div id="hudBar">JUNGLE VR · READY</div>
+<div id="hudControls">
+  <button id="menuBtn" class="mini-btn" style="display:none">☰ MENU</button>
+  <button id="audioBtn" class="mini-btn" style="display:none">♫ AUDIO ON</button>
+</div>
 
 <script type="module">
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
 
-/* -------------------- PROCEDURAL TEXTURES + NORMAL/BUMP MAPS -------------------- */
-function makeSurfaceMaps(baseHex, accentHex, darkHex, mode = "noise", repeat = 1) {
- const c = document.createElement("canvas");
- const b = document.createElement("canvas");
- c.width = b.width = 128;
- c.height = b.height = 128;
- const ctx = c.getContext("2d");
- const bctx = b.getContext("2d");
+/* ============================================================================
+   1. DOM & MENU STATE
+   ============================================================================ */
+const $ = id => document.getElementById(id);
+const gorillaMenu  = $("gorillaMenu");
+const enterVrBtn   = $("enterVrBtn");
+const desktopBtn   = $("desktopBtn");
+const statusBanner = $("statusBanner");
+const hudBar       = $("hudBar");
+const menuBtn      = $("menuBtn");
+const audioBtn     = $("audioBtn");
+const floorSlider  = $("floorSlider");
+const floorVal     = $("floorVal");
+const pushSlider   = $("pushSlider");
+const pushVal      = $("pushVal");
 
- ctx.fillStyle = baseHex;
- ctx.fillRect(0, 0, 128, 128);
- bctx.fillStyle = "#808080";
- bctx.fillRect(0, 0, 128, 128);
+const CONFIG = {
+  quality: "high",
+  floorTrim: 0.0,
+  pushPower: 1.40,
+  furHex: 0x4a3121
+};
 
- for (let y = 0; y < 128; y += 4) {
-  for (let x = 0; x < 128; x += 4) {
-   const r = Math.random();
-   if (mode === "bark") {
-    if (x % 16 === 0 && r > 0.2) {
-     ctx.fillStyle = darkHex; ctx.fillRect(x, y, 4, 8);
-     bctx.fillStyle = "#363636"; bctx.fillRect(x, y, 4, 8);
-    } else if (r > 0.72) {
-     ctx.fillStyle = accentHex; ctx.fillRect(x, y, 4, 4);
-     bctx.fillStyle = "#b8b8b8"; bctx.fillRect(x, y, 4, 4);
+floorSlider.addEventListener("input", () => {
+  CONFIG.floorTrim = parseFloat(floorSlider.value);
+  floorVal.textContent = `${CONFIG.floorTrim >= 0 ? "+" : ""}${CONFIG.floorTrim.toFixed(2)}m`;
+});
+
+pushSlider.addEventListener("input", () => {
+  CONFIG.pushPower = parseFloat(pushSlider.value);
+  pushVal.textContent = `${CONFIG.pushPower.toFixed(2)}x`;
+});
+
+/* ============================================================================
+   2. PROCEDURAL HIGH-DETAIL PBR TEXTURES (ALBEDO + BUMP + ROUGHNESS)
+   ============================================================================ */
+function createProceduralPBR(options) {
+  const {
+    size = 256,
+    baseColor = "#3b6e30",
+    lightColor = "#549641",
+    darkColor = "#23471b",
+    pattern = "grass",
+    repeat = 1
+  } = options;
+
+  const albedoCanvas = document.createElement("canvas");
+  const bumpCanvas   = document.createElement("canvas");
+  albedoCanvas.width = bumpCanvas.width = size;
+  albedoCanvas.height = bumpCanvas.height = size;
+
+  const actx = albedoCanvas.getContext("2d");
+  const bctx = bumpCanvas.getContext("2d");
+
+  actx.fillStyle = baseColor;
+  actx.fillRect(0, 0, size, size);
+  bctx.fillStyle = "#808080";
+  bctx.fillRect(0, 0, size, size);
+
+  let s = 1337;
+  const nextRand = () => {
+    s = (s * 1664525 + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+
+  if (pattern === "bark") {
+    // Deep vertical furrowed redwood/oak bark ridges
+    for (let x = 0; x < size; x += 4) {
+      const furrow = Math.sin(x * 0.22) * 0.5 + 0.5;
+      for (let y = 0; y < size; y += 4) {
+        const n = nextRand();
+        const wave = Math.sin((y * 0.08) + Math.sin(x * 0.15) * 2.0) * 0.5 + 0.5;
+        const v = furrow * 0.65 + wave * 0.35;
+        if (v < 0.36 || n < 0.14) {
+          actx.fillStyle = darkColor;
+          bctx.fillStyle = "#242424";
+        } else if (v > 0.72 || n > 0.84) {
+          actx.fillStyle = lightColor;
+          bctx.fillStyle = "#d4d4d4";
+        } else {
+          actx.fillStyle = baseColor;
+          bctx.fillStyle = "#7e7e7e";
+        }
+        actx.fillRect(x, y, 4, 4);
+        bctx.fillRect(x, y, 4, 4);
+      }
     }
-   } else if (mode === "planks") {
-    if (y % 32 === 0) {
-     ctx.fillStyle = darkHex; ctx.fillRect(0, y, 128, 4);
-     bctx.fillStyle = "#222222"; bctx.fillRect(0, y, 128, 4);
-    } else if (r > 0.76) {
-     ctx.fillStyle = accentHex; ctx.fillRect(x, y, 8, 4);
-     bctx.fillStyle = "#a8a8a8"; bctx.fillRect(x, y, 8, 4);
+  } else if (pattern === "planks") {
+    // Wooden treehouse planks with seams and grain
+    const plankH = size / 4;
+    for (let row = 0; row < 4; row++) {
+      const py = row * plankH;
+      actx.fillStyle = darkColor;
+      actx.fillRect(0, py, size, 4);
+      bctx.fillStyle = "#181818";
+      bctx.fillRect(0, py, size, 4);
+
+      for (let y = py + 4; y < py + plankH; y += 4) {
+        for (let x = 0; x < size; x += 8) {
+          const n = nextRand();
+          if (n > 0.76) {
+            actx.fillStyle = lightColor;
+            bctx.fillStyle = "#acacac";
+            actx.fillRect(x, y, 8, 4);
+            bctx.fillRect(x, y, 8, 4);
+          } else if (n < 0.2) {
+            actx.fillStyle = darkColor;
+            bctx.fillStyle = "#525252";
+            actx.fillRect(x, y, 8, 4);
+            bctx.fillRect(x, y, 8, 4);
+          }
+        }
+      }
     }
-   } else {
-    if (r > 0.72) {
-     ctx.fillStyle = accentHex; ctx.fillRect(x, y, 4, 4);
-     bctx.fillStyle = "#b0b0b0"; bctx.fillRect(x, y, 4, 4);
-    } else if (r < 0.24) {
-     ctx.fillStyle = darkHex; ctx.fillRect(x, y, 4, 4);
-     bctx.fillStyle = "#484848"; bctx.fillRect(x, y, 4, 4);
+  } else if (pattern === "rock") {
+    // Fractured canyon cliff stone
+    for (let y = 0; y < size; y += 4) {
+      for (let x = 0; x < size; x += 4) {
+        const n = nextRand();
+        const strata = Math.sin(y * 0.14 + Math.cos(x * 0.09) * 1.8);
+        if (strata < -0.55 || n < 0.18) {
+          actx.fillStyle = darkColor;
+          bctx.fillStyle = "#2b2b2b";
+        } else if (strata > 0.55 || n > 0.8) {
+          actx.fillStyle = lightColor;
+          bctx.fillStyle = "#cccccc";
+        } else {
+          actx.fillStyle = baseColor;
+          bctx.fillStyle = "#808080";
+        }
+        actx.fillRect(x, y, 4, 4);
+        bctx.fillRect(x, y, 4, 4);
+      }
     }
-   }
+  } else {
+    // Rich mossy forest floor grass blades & clover patches
+    for (let y = 0; y < size; y += 4) {
+      for (let x = 0; x < size; x += 4) {
+        const n = nextRand();
+        if (n > 0.68) {
+          actx.fillStyle = lightColor;
+          bctx.fillStyle = "#b8b8b8";
+        } else if (n < 0.26) {
+          actx.fillStyle = darkColor;
+          bctx.fillStyle = "#484848";
+        } else {
+          actx.fillStyle = baseColor;
+          bctx.fillStyle = "#808080";
+        }
+        actx.fillRect(x, y, 4, 4);
+        bctx.fillRect(x, y, 4, 4);
+      }
+    }
   }
- }
 
- const map = new THREE.CanvasTexture(c);
- const bumpMap = new THREE.CanvasTexture(b);
- for (const t of [map, bumpMap]) {
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.repeat.set(repeat, repeat);
- }
- map.colorSpace = THREE.SRGBColorSpace;
- return { map, bumpMap };
+  const map = new THREE.CanvasTexture(albedoCanvas);
+  const bumpMap = new THREE.CanvasTexture(bumpCanvas);
+  for (const t of [map, bumpMap]) {
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(repeat, repeat);
+  }
+  map.colorSpace = THREE.SRGBColorSpace;
+  return { map, bumpMap };
 }
 
-const grassMaps = makeSurfaceMaps("#3b6e30", "#52913e", "#264d1f", "noise", 28);
-const barkMaps  = makeSurfaceMaps("#533723", "#6d4930", "#342012", "bark", 2);
-const woodMaps  = makeSurfaceMaps("#8a5c34", "#a87546", "#57371b", "planks", 2);
-const rockMaps  = makeSurfaceMaps("#5e656b", "#788087", "#3d4247", "noise", 5);
+const texGrass = createProceduralPBR({
+  baseColor: "#396b2e", lightColor: "#54963f", darkColor: "#22451b",
+  pattern: "grass", repeat: 32
+});
+const texBark = createProceduralPBR({
+  baseColor: "#523521", lightColor: "#754e32", darkColor: "#2b190d",
+  pattern: "bark", repeat: 2
+});
+const texWood = createProceduralPBR({
+  baseColor: "#8c5c32", lightColor: "#b37946", darkColor: "#4f3117",
+  pattern: "planks", repeat: 2
+});
+const texRock = createProceduralPBR({
+  baseColor: "#5c6369", lightColor: "#818a91", darkColor: "#383d42",
+  pattern: "rock", repeat: 6
+});
 
-/* -------------------- SCENE & RENDERER -------------------- */
-const $ = id => document.getElementById(id);
-const enter = $("enter"), desktopBtn = $("desktopBtn"), calBtn = $("calBtn");
-const message = $("message"), debug = $("debug"), hud = $("hud"), musicButton = $("music");
-
+/* ============================================================================
+   3. THREE.JS RENDERER, ATMOSPHERE & LIGHTING
+   ============================================================================ */
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x7fb4d6);
-scene.fog = new THREE.FogExp2(0x7fb4d6, 0.0068);
 
-const camera = new THREE.PerspectiveCamera(78, innerWidth / innerHeight, 0.04, 280);
+// Sky gradient dome for rich outdoor Gorilla Tag atmosphere
+function createSkyDome() {
+  const skyGeo = new THREE.SphereGeometry(240, 24, 16);
+  const skyCanvas = document.createElement("canvas");
+  skyCanvas.width = 16;
+  skyCanvas.height = 256;
+  const ctx = skyCanvas.getContext("2d");
+  const grad = ctx.createLinearGradient(0, 0, 0, 256);
+  grad.addColorStop(0.0, "#2f6fa8");
+  grad.addColorStop(0.45, "#74b6de");
+  grad.addColorStop(0.72, "#bfe3f2");
+  grad.addColorStop(1.0, "#4e7a48");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 16, 256);
+  const skyTex = new THREE.CanvasTexture(skyCanvas);
+  skyTex.colorSpace = THREE.SRGBColorSpace;
+  const skyMat = new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, depthWrite: false });
+  return new THREE.Mesh(skyGeo, skyMat);
+}
+scene.add(createSkyDome());
+scene.fog = new THREE.FogExp2(0x8ec3df, 0.0062);
+
+const camera = new THREE.PerspectiveCamera(78, innerWidth / innerHeight, 0.04, 300);
 const rigOffset = new THREE.Group();
 const player = new THREE.Group();
 rigOffset.add(camera);
 player.add(rigOffset);
 scene.add(player);
-camera.position.set(0, 1.55, 0);
+camera.position.set(0, 1.45, 0);
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
@@ -124,649 +546,1089 @@ renderer.setSize(innerWidth, innerHeight);
 renderer.xr.enabled = true;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.1;
+renderer.toneMappingExposure = 1.12;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 document.body.appendChild(renderer.domElement);
 
-const hemi = new THREE.HemisphereLight(0xdaf1ff, 0x345227, 1.55);
-scene.add(hemi);
+const hemiLight = new THREE.HemisphereLight(0xdcf2ff, 0x355427, 1.45);
+scene.add(hemiLight);
 
-const sun = new THREE.DirectionalLight(0xffe9c2, 2.05);
-sun.position.set(38, 70, 28);
-sun.castShadow = true;
-sun.shadow.mapSize.set(1024, 1024);
-sun.shadow.camera.near = 10;
-sun.shadow.camera.far = 190;
-const d = 58;
-sun.shadow.camera.left = -d;
-sun.shadow.camera.right = d;
-sun.shadow.camera.top = d;
-sun.shadow.camera.bottom = -d;
-scene.add(sun);
+const sunLight = new THREE.DirectionalLight(0xffe7bd, 2.2);
+sunLight.position.set(42, 78, 32);
+sunLight.castShadow = true;
+sunLight.shadow.mapSize.set(1024, 1024);
+sunLight.shadow.camera.near = 10;
+sunLight.shadow.camera.far = 200;
+const shadowBound = 62;
+sunLight.shadow.camera.left = -shadowBound;
+sunLight.shadow.camera.right = shadowBound;
+sunLight.shadow.camera.top = shadowBound;
+sunLight.shadow.camera.bottom = -shadowBound;
+sunLight.shadow.bias = -0.0005;
+scene.add(sunLight);
 
-/* -------------------- MATERIALS -------------------- */
-const matGrass = new THREE.MeshStandardMaterial({ map: grassMaps.map, bumpMap: grassMaps.bumpMap, bumpScale: 0.08, roughness: 0.96 });
-const matBark  = new THREE.MeshStandardMaterial({ map: barkMaps.map,  bumpMap: barkMaps.bumpMap,  bumpScale: 0.14, roughness: 0.95 });
-const matWood  = new THREE.MeshStandardMaterial({ map: woodMaps.map,  bumpMap: woodMaps.bumpMap,  bumpScale: 0.1,  roughness: 0.88 });
-const matRock  = new THREE.MeshStandardMaterial({ map: rockMaps.map,  bumpMap: rockMaps.bumpMap,  bumpScale: 0.16, roughness: 0.94 });
-const matMoss  = new THREE.MeshStandardMaterial({ color: 0x3b6e38, roughness: 0.95 });
-const matPinch = new THREE.MeshStandardMaterial({ color: 0xd99b43, roughness: 0.72, metalness: 0.08 });
-const matLeaves = [
- new THREE.MeshStandardMaterial({ color: 0x2a6926, roughness: 0.9 }),
- new THREE.MeshStandardMaterial({ color: 0x387e30, roughness: 0.9 }),
- new THREE.MeshStandardMaterial({ color: 0x21541e, roughness: 0.92 })
-];
-const matFur  = new THREE.MeshStandardMaterial({ color: 0x4a3121, roughness: 0.92 });
-const matSkin = new THREE.MeshStandardMaterial({ color: 0xa87c54, roughness: 0.82 });
+// Subtle warm bounce fill from forest floor
+const fillLight = new THREE.DirectionalLight(0x88b87a, 0.45);
+fillLight.position.set(-35, 18, -40);
+scene.add(fillLight);
 
-/* -------------------- TERRAIN & FIXED COLLISION WORLD -------------------- */
+/* ============================================================================
+   4. MATERIALS
+   ============================================================================ */
+const matGrass = new THREE.MeshStandardMaterial({
+  map: texGrass.map, bumpMap: texGrass.bumpMap, bumpScale: 0.1, roughness: 0.96
+});
+const matBark = new THREE.MeshStandardMaterial({
+  map: texBark.map, bumpMap: texBark.bumpMap, bumpScale: 0.18, roughness: 0.94
+});
+const matWood = new THREE.MeshStandardMaterial({
+  map: texWood.map, bumpMap: texWood.bumpMap, bumpScale: 0.11, roughness: 0.86
+});
+const matRock = new THREE.MeshStandardMaterial({
+  map: texRock.map, bumpMap: texRock.bumpMap, bumpScale: 0.2, roughness: 0.92
+});
+const matPinch = new THREE.MeshStandardMaterial({
+  color: 0xe6a33e, emissive: 0x3b2204, roughness: 0.55, metalness: 0.18
+});
+const matPinchActive = new THREE.MeshStandardMaterial({
+  color: 0x9ef57a, emissive: 0x265c14, roughness: 0.45, metalness: 0.1
+});
+const matVine = new THREE.MeshStandardMaterial({
+  color: 0x2f6928, roughness: 0.92
+});
+const matFern = new THREE.MeshStandardMaterial({
+  color: 0x3a7a31, roughness: 0.9, side: THREE.DoubleSide
+});
+const matFur = new THREE.MeshStandardMaterial({
+  color: CONFIG.furHex, roughness: 0.92
+});
+const matSkin = new THREE.MeshStandardMaterial({
+  color: 0xad7f56, roughness: 0.8
+});
+
+/* ============================================================================
+   5. TERRAIN & COLLISION STRUCTURES (HEAD-ONLY & HAND-ONLY)
+   ============================================================================ */
 function groundHeight(x, z) {
- const dist = Math.hypot(x, z);
- const bowl = THREE.MathUtils.smoothstep(dist, 12, 54) * 2.0;
- return bowl + Math.sin(x * 0.06) * 0.3 + Math.cos(z * 0.06) * 0.3;
+  const dist = Math.hypot(x, z);
+  const valleyRim = THREE.MathUtils.smoothstep(dist, 14, 56) * 2.3;
+  return valleyRim + Math.sin(x * 0.055) * 0.32 + Math.cos(z * 0.055) * 0.32;
 }
 
-const floorGeo = new THREE.PlaneGeometry(140, 140, 84, 84);
+const floorGeo = new THREE.PlaneGeometry(144, 144, 96, 96);
 floorGeo.rotateX(-Math.PI / 2);
-const fp = floorGeo.attributes.position;
-for (let i = 0; i < fp.count; i++) fp.setY(i, groundHeight(fp.getX(i), fp.getZ(i)));
+const posAttr = floorGeo.attributes.position;
+for (let i = 0; i < posAttr.count; i++) {
+  posAttr.setY(i, groundHeight(posAttr.getX(i), posAttr.getZ(i)));
+}
 floorGeo.computeVertexNormals();
 const floorMesh = new THREE.Mesh(floorGeo, matGrass);
 floorMesh.receiveShadow = true;
 scene.add(floorMesh);
 
-// Exact OBB boxes (supports rotated platforms/ramps without AABB bloat!)
-const obbs = [];
-// Non-climbable tree trunks (solid blocking cylinders only)
-const solidTrunks = [];
-// Pinch-climbable handles/holds (spheres & posts around the Stump/platforms/pillars)
-const pinchHolds = [];
+// Collision registries
+const obbs = [];        // Oriented Bounding Boxes (Stump walls, decks, bridges, pillars)
+const solidTrunks = []; // Non-climbable tree trunks & flared roots (head/hands blocked)
+const pinchHolds = [];  // Dedicated pinch-climbable holds
 
-function addOBB(x, y, z, w, h, d, mat, type = "wood", rotY = 0, shadow = true) {
- const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
- mesh.position.set(x, y, z);
- mesh.rotation.y = rotY;
- mesh.castShadow = shadow;
- mesh.receiveShadow = shadow;
- scene.add(mesh);
+function addOBB(x, y, z, w, h, d, mat, type = "wood", rotY = 0, castShadow = true) {
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+  mesh.position.set(x, y, z);
+  mesh.rotation.y = rotY;
+  mesh.castShadow = castShadow;
+  mesh.receiveShadow = true;
+  scene.add(mesh);
 
- const euler = new THREE.Euler(0, rotY, 0, "YXZ");
- const rotMat = new THREE.Matrix4().makeRotationFromEuler(euler);
- const invMat = rotMat.clone().invert();
- obbs.push({
-  center: new THREE.Vector3(x, y, z),
-  half: new THREE.Vector3(w * 0.5, h * 0.5, d * 0.5),
-  rotMat,
-  invMat,
-  type
- });
- return mesh;
+  const rotMat = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(0, rotY, 0, "YXZ"));
+  const invMat = rotMat.clone().invert();
+  obbs.push({
+    center: new THREE.Vector3(x, y, z),
+    half: new THREE.Vector3(w * 0.5, h * 0.5, d * 0.5),
+    rotMat,
+    invMat,
+    type
+  });
+  return mesh;
 }
 
-function addPinchHold(x, y, z, radius = 0.55) {
- const mesh = new THREE.Mesh(new THREE.DodecahedronGeometry(radius * 0.55, 0), matPinch);
- mesh.position.set(x, y, z);
- mesh.castShadow = true;
- scene.add(mesh);
- pinchHolds.push({ pos: new THREE.Vector3(x, y, z), radius });
+function addPinchHold(x, y, z, radius = 0.62) {
+  const geo = new THREE.OctahedronGeometry(radius * 0.52, 1);
+  const mesh = new THREE.Mesh(geo, matPinch);
+  mesh.position.set(x, y, z);
+  mesh.castShadow = true;
+  scene.add(mesh);
+
+  // Decorative wooden collar ring around the pinch hold
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(radius * 0.45, 0.055, 6, 12), matBark);
+  ring.position.set(x, y, z);
+  ring.rotation.x = Math.PI / 2;
+  scene.add(ring);
+
+  pinchHolds.push({ pos: new THREE.Vector3(x, y, z), radius, mesh });
 }
 
-/* -------------------- UPGRADED FOREST MAP (STUMP, BRIDGES, PINCH COURSE) -------------------- */
-function buildStump() {
- const sx = 0, sz = -10;
- const base = groundHeight(sx, sz);
- const segments = 12;
- const radius = 5.4;
- for (let i = 0; i < segments; i++) {
-  const angle = (i / segments) * Math.PI * 2;
-  if (Math.sin(angle) > 0.84) continue;
-  const wx = sx + Math.cos(angle) * radius;
-  const wz = sz + Math.sin(angle) * radius;
-  addOBB(wx, base + 2.4, wz, 3.1, 4.8, 1.25, matBark, "bark", -angle + Math.PI / 2);
- }
- // Stump deck
- addOBB(sx, base + 5.0, sz, 11.4, 0.7, 11.4, matWood, "wood");
- // Railing posts with pinch holds
- for (let i = 0; i < 6; i++) {
-  const a = (i / 6) * Math.PI * 2;
-  const px = sx + Math.cos(a) * 4.4;
-  const pz = sz + Math.sin(a) * 4.4;
-  addPinchHold(px, base + 6.1, pz, 0.65);
- }
- // Pinch-climbable tower spire rising from the Stump
- for (let k = 0; k < 5; k++) {
-  const ang = k * 1.15;
-  addPinchHold(sx + Math.cos(ang) * 2.2, base + 7.2 + k * 1.65, sz + Math.sin(ang) * 2.2, 0.72);
- }
-}
-buildStump();
-
-// Platforms & angled bridges (exact OBB collision)
-addOBB(-16, 4.4, -14, 7.2, 0.65, 7.2, matWood, "wood");
-addOBB(-8.2, 4.7, -12.2, 9.6, 0.5, 2.4, matWood, "wood", 0.2);
-addOBB(16, 5.1, -14, 7.2, 0.65, 7.2, matWood, "wood");
-addOBB(18, 9.0, -4, 6.8, 0.65, 6.8, matWood, "wood");
-addOBB(17, 7.1, -9, 2.4, 0.5, 7.6, matWood, "wood");
-addOBB(-15, 8.6, 10, 7.6, 0.65, 7.6, matWood, "wood");
-addOBB(0, 6.5, 18, 8.6, 0.65, 6.6, matWood, "wood");
-
-// Dedicated Pinch-Climb Pillar Course (east side)
-const pillarBase = groundHeight(28, -14);
-for (let i = 0; i < 6; i++) {
- const py = pillarBase + 2.2 + i * 2.1;
- const px = 28 + Math.sin(i * 0.9) * 1.4;
- const pz = -14 + Math.cos(i * 0.9) * 1.4;
- addOBB(px, py * 0.5 + groundHeight(px, pz) * 0.5, pz, 1.3, py, 1.3, matBark, "bark");
- addPinchHold(px, py + 0.6, pz, 0.78);
+/* ============================================================================
+   6. UPGRADED MULTI-TIERED TREES WITH BUTTRESS ROOTS, FORKED LIMBS & INSTANCED CANOPIES
+   ============================================================================ */
+let rngSeed = 77419;
+function rand(min, max) {
+  rngSeed = (rngSeed * 1664525 + 1013904223) >>> 0;
+  return min + (rngSeed / 4294967296) * (max - min);
 }
 
-// Mossy boulders & forest accents
-let seed = 90210;
-function rand(a, b) {
- seed = (seed * 1664525 + 1013904223) >>> 0;
- return a + (seed / 4294967296) * (b - a);
-}
-
-// Non-climbable trees (smooth trunks, no branches, blocked by collision)
-function buildNonClimbableTree(x, z, scale = 1) {
- const y = groundHeight(x, z);
- const h = rand(12, 17) * scale;
- const rBot = 0.85 * scale;
- const rTop = 0.52 * scale;
-
- const trunk = new THREE.Mesh(new THREE.CylinderGeometry(rTop, rBot, h, 8), matBark);
- trunk.position.set(x, y + h * 0.5, z);
- trunk.castShadow = true;
- scene.add(trunk);
- solidTrunks.push({ x, z, yMin: y, yMax: y + h, r: rBot * 0.95 });
-
- const leafMat = matLeaves[Math.floor(rand(0, matLeaves.length))];
- for (let i = 0; i < 4; i++) {
-  const crown = new THREE.Mesh(new THREE.DodecahedronGeometry(rand(2.7, 3.9) * scale, 0), leafMat);
-  crown.position.set(
-   x + rand(-1.9, 1.9) * scale,
-   y + h + rand(-0.4, 2.3) * scale,
-   z + rand(-1.9, 1.9) * scale
-  );
-  crown.rotation.set(rand(0, 3), rand(0, 3), 0);
-  crown.castShadow = true;
-  scene.add(crown);
- }
-}
-
-const heroTrees = [
- [-16, -14, 1.15], [16, -14, 1.15], [18, -4, 1.25],
- [-15, 10, 1.2], [0, 18, 1.2], [-10, 2, 1.0],
- [10, 5, 1.05], [-24, -2, 1.15], [25, 12, 1.15]
+const canopyMatrices = [];
+const canopyColors = [];
+const leafPalette = [
+  new THREE.Color(0x276623),
+  new THREE.Color(0x35802e),
+  new THREE.Color(0x469638),
+  new THREE.Color(0x1f521c)
 ];
-for (const [tx, tz, sc] of heroTrees) buildNonClimbableTree(tx, tz, sc);
 
-for (let i = 0; i < 62; i++) {
- const x = rand(-56, 56), z = rand(-56, 56);
- if (Math.hypot(x, z + 6) < 15) continue;
- if (Math.hypot(x - 28, z + 14) < 8) continue;
- let tooClose = false;
- for (const t of solidTrunks) if (Math.hypot(x - t.x, z - t.z) < 5.5) tooClose = true;
- if (!tooClose) buildNonClimbableTree(x, z, rand(0.85, 1.3));
+function buildUpgradedTree(x, z, scale = 1.0, isHero = false) {
+  const baseY = groundHeight(x, z);
+  const totalH = rand(14, 21) * scale;
+  const rBase = 1.05 * scale;
+  const rMid  = 0.68 * scale;
+  const rTop  = 0.36 * scale;
+
+  const treeGroup = new THREE.Group();
+  treeGroup.position.set(x, baseY, z);
+
+  // 1. Lower tapered trunk with subtle organic lean
+  const leanX = rand(-0.04, 0.04);
+  const leanZ = rand(-0.04, 0.04);
+  const lowerH = totalH * 0.56;
+  const lowerTrunk = new THREE.Mesh(
+    new THREE.CylinderGeometry(rMid, rBase, lowerH, 10),
+    matBark
+  );
+  lowerTrunk.position.set(0, lowerH * 0.5, 0);
+  lowerTrunk.rotation.set(leanX, rand(0, 6.28), leanZ);
+  lowerTrunk.castShadow = true;
+  lowerTrunk.receiveShadow = true;
+  treeGroup.add(lowerTrunk);
+
+  // 2. Upper tapered trunk
+  const upperH = totalH * 0.48;
+  const upperTrunk = new THREE.Mesh(
+    new THREE.CylinderGeometry(rTop, rMid * 1.02, upperH, 9),
+    matBark
+  );
+  upperTrunk.position.set(leanZ * lowerH * 0.6, lowerH + upperH * 0.46, -leanX * lowerH * 0.6);
+  upperTrunk.rotation.set(-leanX * 0.6, 0, -leanZ * 0.6);
+  upperTrunk.castShadow = true;
+  treeGroup.add(upperTrunk);
+
+  // 3. Flared buttress roots gripping the ground
+  const rootCount = isHero ? 6 : 4;
+  for (let r = 0; r < rootCount; r++) {
+    const ang = (r / rootCount) * Math.PI * 2 + rand(-0.25, 0.25);
+    const rootLen = rand(2.1, 3.2) * scale;
+    const rootMesh = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.14 * scale, 0.42 * scale, rootLen, 6),
+      matBark
+    );
+    rootMesh.position.set(
+      Math.cos(ang) * (rBase * 0.95),
+      rootLen * 0.34,
+      Math.sin(ang) * (rBase * 0.95)
+    );
+    rootMesh.rotation.z = Math.cos(ang) * 0.68;
+    rootMesh.rotation.x = Math.sin(ang) * 0.68;
+    rootMesh.castShadow = true;
+    treeGroup.add(rootMesh);
+  }
+
+  // 4. High non-climbable forked boughs & hanging vines
+  const boughCount = isHero ? 4 : 3;
+  for (let b = 0; b < boughCount; b++) {
+    const bAngle = (b / boughCount) * Math.PI * 2 + rand(-0.4, 0.4);
+    const bHeight = totalH * rand(0.62, 0.86);
+    const bLen = rand(3.6, 6.2) * scale;
+
+    const bough = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.16 * scale, 0.34 * scale, bLen, 7),
+      matBark
+    );
+    const bx = Math.cos(bAngle) * (bLen * 0.42);
+    const bz = Math.sin(bAngle) * (bLen * 0.42);
+    bough.position.set(bx, bHeight, bz);
+    bough.rotation.z = -Math.cos(bAngle) * 1.05;
+    bough.rotation.x = Math.sin(bAngle) * 1.05;
+    bough.castShadow = true;
+    treeGroup.add(bough);
+
+    // Record canopy cluster transforms for single-draw-call InstancedMesh
+    const tipX = x + Math.cos(bAngle) * (bLen * 0.82);
+    const tipY = baseY + bHeight + bLen * 0.35;
+    const tipZ = z + Math.sin(bAngle) * (bLen * 0.82);
+
+    for (let c = 0; c < 3; c++) {
+      const dummy = new THREE.Object3D();
+      dummy.position.set(
+        tipX + rand(-1.9, 1.9) * scale,
+        tipY + rand(-0.8, 1.8) * scale,
+        tipZ + rand(-1.9, 1.9) * scale
+      );
+      dummy.rotation.set(rand(0, 6.28), rand(0, 6.28), rand(0, 6.28));
+      const cScale = rand(2.3, 3.6) * scale;
+      dummy.scale.set(cScale, cScale * rand(0.75, 1.05), cScale);
+      dummy.updateMatrix();
+      canopyMatrices.push(dummy.matrix.clone());
+      canopyColors.push(leafPalette[Math.floor(rand(0, leafPalette.length))]);
+    }
+
+    // Hanging jungle vine from outer bough
+    if (b % 2 === 0) {
+      const vineLen = rand(3.2, 5.8) * scale;
+      const vine = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.035, 0.05, vineLen, 5),
+        matVine
+      );
+      vine.position.set(bx * 1.65, bHeight - vineLen * 0.35, bz * 1.65);
+      treeGroup.add(vine);
+    }
+  }
+
+  // Crown peak canopy clusters
+  for (let top = 0; top < 4; top++) {
+    const dummy = new THREE.Object3D();
+    dummy.position.set(
+      x + rand(-2.2, 2.2) * scale,
+      baseY + totalH + rand(-0.5, 2.4) * scale,
+      z + rand(-2.2, 2.2) * scale
+    );
+    dummy.rotation.set(rand(0, 6.28), rand(0, 6.28), rand(0, 6.28));
+    const sTop = rand(2.8, 4.3) * scale;
+    dummy.scale.set(sTop, sTop * 0.85, sTop);
+    dummy.updateMatrix();
+    canopyMatrices.push(dummy.matrix.clone());
+    canopyColors.push(leafPalette[Math.floor(rand(0, leafPalette.length))]);
+  }
+
+  scene.add(treeGroup);
+
+  // Solid non-climbable trunk collision (head & hands blocked, zero body collision)
+  solidTrunks.push({
+    x,
+    z,
+    yMin: baseY,
+    yMax: baseY + totalH,
+    r: rBase * 0.94
+  });
 }
 
-// Low-poly ferns & glowing fireflies for depth
-for (let i = 0; i < 90; i++) {
- const x = rand(-50, 50), z = rand(-50, 50);
- if (Math.hypot(x, z + 10) < 7) continue;
- const fern = new THREE.Mesh(new THREE.ConeGeometry(0.45, 0.9, 5), matMoss);
- fern.position.set(x, groundHeight(x, z) + 0.35, z);
- fern.rotation.set(rand(-0.2, 0.2), rand(0, 6.28), rand(-0.2, 0.2));
- scene.add(fern);
+/* ============================================================================
+   7. BUILD THE FOREST ARENA (STUMP, TREEHOUSES, PINCH COURSE, TREES, CANYON)
+   ============================================================================ */
+function buildSpawnStump() {
+  const sx = 0, sz = -10;
+  const base = groundHeight(sx, sz);
+  const segs = 12;
+  const rad = 5.5;
+
+  for (let i = 0; i < segs; i++) {
+    const a = (i / segs) * Math.PI * 2;
+    if (Math.sin(a) > 0.84) continue; // Wide doorway facing spawn clearing
+    const wx = sx + Math.cos(a) * rad;
+    const wz = sz + Math.sin(a) * rad;
+    addOBB(wx, base + 2.45, wz, 3.15, 4.9, 1.3, matBark, "bark", -a + Math.PI / 2);
+  }
+
+  // Stump roof deck
+  addOBB(sx, base + 5.05, sz, 11.6, 0.72, 11.6, matWood, "wood");
+
+  // Pinch-climbable holds around the Stump deck & central spire
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    addPinchHold(sx + Math.cos(a) * 4.5, base + 6.1, sz + Math.sin(a) * 4.5, 0.68);
+  }
+  for (let k = 0; k < 5; k++) {
+    const a = k * 1.18;
+    addPinchHold(sx + Math.cos(a) * 2.1, base + 7.2 + k * 1.6, sz + Math.sin(a) * 2.1, 0.74);
+  }
+}
+buildSpawnStump();
+
+// Multi-tier treehouse platforms & oriented bridges
+addOBB(-16, 4.4, -14, 7.4, 0.65, 7.4, matWood, "wood");
+addOBB(-8.3, 4.75, -12.1, 9.6, 0.5, 2.4, matWood, "wood", 0.2);
+addOBB(16, 5.1, -14, 7.4, 0.65, 7.4, matWood, "wood");
+addOBB(18, 9.1, -4, 7.0, 0.65, 7.0, matWood, "wood");
+addOBB(17, 7.1, -9, 2.4, 0.5, 7.8, matWood, "wood");
+addOBB(-15, 8.6, 10, 7.8, 0.65, 7.8, matWood, "wood");
+addOBB(0, 6.5, 18, 8.8, 0.65, 6.8, matWood, "wood");
+
+// Dedicated East Pinch-Climb Pillar Tower
+const pBase = groundHeight(28, -14);
+for (let i = 0; i < 6; i++) {
+  const topY = pBase + 2.3 + i * 2.05;
+  const px = 28 + Math.sin(i * 0.92) * 1.45;
+  const pz = -14 + Math.cos(i * 0.92) * 1.45;
+  const gLocal = groundHeight(px, pz);
+  const h = topY - gLocal;
+  addOBB(px, gLocal + h * 0.5, pz, 1.35, h, 1.35, matBark, "bark");
+  addPinchHold(px, topY + 0.55, pz, 0.78);
+}
+
+// Hero platform trees + surrounding forest
+const heroCoords = [
+  [-16, -14, 1.2], [16, -14, 1.2], [18, -4, 1.3],
+  [-15, 10, 1.25], [0, 18, 1.25], [-10, 2, 1.05],
+  [10, 5, 1.1], [-24, -2, 1.2], [25, 12, 1.2]
+];
+for (const [tx, tz, sc] of heroCoords) buildUpgradedTree(tx, tz, sc, true);
+
+for (let i = 0; i < 64; i++) {
+  const x = rand(-56, 56), z = rand(-56, 56);
+  if (Math.hypot(x, z + 6) < 15.5) continue;
+  if (Math.hypot(x - 28, z + 14) < 8.5) continue;
+  let close = false;
+  for (const t of solidTrunks) {
+    if (Math.hypot(x - t.x, z - t.z) < 6.0) { close = true; break; }
+  }
+  if (!close) buildUpgradedTree(x, z, rand(0.9, 1.35), false);
+}
+
+// Single InstancedMesh for all leaf clusters (massive FPS boost on Quest)
+const leafGeo = new THREE.DodecahedronGeometry(1.0, 1);
+const leafMat = new THREE.MeshStandardMaterial({
+  roughness: 0.88,
+  metalness: 0.02
+});
+const canopyInstanced = new THREE.InstancedMesh(leafGeo, leafMat, canopyMatrices.length);
+canopyInstanced.castShadow = true;
+canopyInstanced.receiveShadow = true;
+for (let i = 0; i < canopyMatrices.length; i++) {
+  canopyInstanced.setMatrixAt(i, canopyMatrices[i]);
+  canopyInstanced.setColorAt(i, canopyColors[i]);
+}
+canopyInstanced.instanceMatrix.needsUpdate = true;
+if (canopyInstanced.instanceColor) canopyInstanced.instanceColor.needsUpdate = true;
+scene.add(canopyInstanced);
+
+// Forest floor ferns & ambient fireflies
+for (let i = 0; i < 110; i++) {
+  const x = rand(-52, 52), z = rand(-52, 52);
+  if (Math.hypot(x, z + 10) < 7.5) continue;
+  const fernGroup = new THREE.Group();
+  const gy = groundHeight(x, z);
+  for (let frond = 0; frond < 4; frond++) {
+    const f = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.85, 4), matFern);
+    const a = (frond / 4) * Math.PI * 2;
+    f.position.set(Math.cos(a) * 0.22, 0.35, Math.sin(a) * 0.22);
+    f.rotation.z = -Math.cos(a) * 0.65;
+    f.rotation.x = Math.sin(a) * 0.65;
+    fernGroup.add(f);
+  }
+  fernGroup.position.set(x, gy, z);
+  scene.add(fernGroup);
 }
 
 const fireflies = [];
-for (let i = 0; i < 48; i++) {
- const orb = new THREE.Mesh(new THREE.SphereGeometry(0.06, 6, 6), new THREE.MeshBasicMaterial({ color: 0xdfff9e }));
- orb.position.set(rand(-45, 45), rand(1.2, 7.5), rand(-45, 45));
- scene.add(orb);
- fireflies.push({ mesh: orb, x: orb.position.x, y: orb.position.y, z: orb.position.z, phase: rand(0, 6.28) });
+const fireflyGeo = new THREE.SphereGeometry(0.055, 6, 6);
+const fireflyMat = new THREE.MeshBasicMaterial({ color: 0xe2ff9e });
+for (let i = 0; i < 55; i++) {
+  const orb = new THREE.Mesh(fireflyGeo, fireflyMat);
+  orb.position.set(rand(-48, 48), rand(1.1, 8.0), rand(-48, 48));
+  scene.add(orb);
+  fireflies.push({
+    mesh: orb,
+    x: orb.position.x,
+    y: orb.position.y,
+    z: orb.position.z,
+    phase: rand(0, Math.PI * 2)
+  });
 }
 
-// Canyon border (NO wall-climbing/push-climbing—pure boundary)
+// Canyon boundary cliffs (non-climbable outer walls)
 const arenaHalf = 60;
-function buildCanyonWalls() {
- const h = 22;
- const cfgs = [
-  { x: 0, z: -arenaHalf, w: arenaHalf * 2 + 8, d: 6 },
-  { x: 0, z: arenaHalf,  w: arenaHalf * 2 + 8, d: 6 },
-  { x: -arenaHalf, z: 0, w: 6, d: arenaHalf * 2 + 8 },
-  { x: arenaHalf,  z: 0, w: 6, d: arenaHalf * 2 + 8 }
- ];
- for (const c of cfgs) {
-  const m = new THREE.Mesh(new THREE.BoxGeometry(c.w, h, c.d), matRock);
-  m.position.set(c.x, h * 0.5 - 1, c.z);
-  m.receiveShadow = true;
-  scene.add(m);
- }
+function buildCanyonPerimeter() {
+  const h = 24;
+  const walls = [
+    { x: 0, z: -arenaHalf, w: arenaHalf * 2 + 8, d: 6 },
+    { x: 0, z: arenaHalf,  w: arenaHalf * 2 + 8, d: 6 },
+    { x: -arenaHalf, z: 0, w: 6, d: arenaHalf * 2 + 8 },
+    { x: arenaHalf,  z: 0, w: 6, d: arenaHalf * 2 + 8 }
+  ];
+  for (const w of walls) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w.w, h, w.d), matRock);
+    m.position.set(w.x, h * 0.5 - 1, w.z);
+    m.receiveShadow = true;
+    scene.add(m);
+  }
 }
-buildCanyonWalls();
+buildCanyonPerimeter();
 
-/* -------------------- BETTER GORILLA ARMS & HANDS -------------------- */
-function makeGorillaHand(isLeft) {
- const hand = new THREE.Group();
- const palm = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.08, 0.16), matSkin);
- palm.castShadow = true;
- hand.add(palm);
+/* ============================================================================
+   8. GORILLA ARMS & HANDS
+   ============================================================================ */
+function createGorillaHand(isLeft) {
+  const hand = new THREE.Group();
 
- const wrist = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.082, 0.11, 9), matFur);
- wrist.rotation.x = Math.PI / 2;
- wrist.position.z = 0.095;
- hand.add(wrist);
+  const palm = new THREE.Mesh(new THREE.BoxGeometry(0.145, 0.082, 0.165), matSkin);
+  palm.castShadow = true;
+  hand.add(palm);
 
- const fingers = [];
- for (let i = 0; i < 4; i++) {
-  const f = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.032, 0.095), matSkin);
-  f.position.set(-0.052 + i * 0.035, -0.015, -0.115);
-  hand.add(f);
-  fingers.push(f);
- }
- const thumb = new THREE.Mesh(new THREE.BoxGeometry(0.034, 0.034, 0.08), matSkin);
- thumb.position.set(isLeft ? 0.088 : -0.088, -0.01, -0.03);
- thumb.rotation.y = isLeft ? -0.65 : 0.65;
- hand.add(thumb);
- return { group: hand, fingers, thumb };
+  const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.085, 0.115, 10), matFur);
+  cuff.rotation.x = Math.PI / 2;
+  cuff.position.z = 0.098;
+  hand.add(cuff);
+
+  const fingers = [];
+  for (let i = 0; i < 4; i++) {
+    const f = new THREE.Mesh(new THREE.BoxGeometry(0.029, 0.033, 0.098), matSkin);
+    f.position.set(-0.053 + i * 0.0355, -0.015, -0.118);
+    hand.add(f);
+    fingers.push(f);
+  }
+
+  const thumb = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.035, 0.082), matSkin);
+  thumb.position.set(isLeft ? 0.09 : -0.09, -0.01, -0.03);
+  thumb.rotation.y = isLeft ? -0.65 : 0.65;
+  hand.add(thumb);
+
+  return { group: hand, fingers, thumb };
 }
 
-function makeGorillaArm() {
- const mesh = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.088, 1, 9), matFur);
- mesh.castShadow = true;
- scene.add(mesh);
- return mesh;
+function createGorillaArm() {
+  const mesh = new THREE.Mesh(new THREE.CylinderGeometry(0.064, 0.09, 1, 10), matFur);
+  mesh.castShadow = true;
+  scene.add(mesh);
+  return mesh;
 }
 
 const arms = {
- left:  { hand: makeGorillaHand(true),  arm: makeGorillaArm(), prevLocal: new THREE.Vector3(), ready: false, wasTouching: false, pinching: false, pinchAnchor: new THREE.Vector3(), source: null, world: new THREE.Vector3() },
- right: { hand: makeGorillaHand(false), arm: makeGorillaArm(), prevLocal: new THREE.Vector3(), ready: false, wasTouching: false, pinching: false, pinchAnchor: new THREE.Vector3(), source: null, world: new THREE.Vector3() }
+  left: {
+    hand: createGorillaHand(true),
+    arm: createGorillaArm(),
+    prevLocal: new THREE.Vector3(),
+    ready: false,
+    wasTouching: false,
+    pinching: false,
+    pinchHold: null,
+    pinchAnchor: new THREE.Vector3(),
+    source: null,
+    world: new THREE.Vector3()
+  },
+  right: {
+    hand: createGorillaHand(false),
+    arm: createGorillaArm(),
+    prevLocal: new THREE.Vector3(),
+    ready: false,
+    wasTouching: false,
+    pinching: false,
+    pinchHold: null,
+    pinchAnchor: new THREE.Vector3(),
+    source: null,
+    world: new THREE.Vector3()
+  }
 };
+
 for (const s of ["left", "right"]) {
- scene.add(arms[s].hand.group);
- arms[s].hand.group.visible = false;
- arms[s].arm.visible = false;
+  scene.add(arms[s].hand.group);
+  arms[s].hand.group.visible = false;
+  arms[s].arm.visible = false;
 }
 
-function positionArm(armMesh, shoulder, handPos) {
- const dir = new THREE.Vector3().subVectors(handPos, shoulder);
- const len = Math.max(dir.length(), 0.05);
- armMesh.position.copy(shoulder).add(handPos).multiplyScalar(0.5);
- armMesh.scale.set(1, len, 1);
- armMesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+function updateArmTransform(armMesh, shoulder, handPos) {
+  const dir = new THREE.Vector3().subVectors(handPos, shoulder);
+  const len = Math.max(dir.length(), 0.05);
+  armMesh.position.copy(shoulder).add(handPos).multiplyScalar(0.5);
+  armMesh.scale.set(1, len, 1);
+  armMesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
 }
 
-/* -------------------- AUDIO -------------------- */
-let audio = null, master = null, soundOn = true;
+/* ============================================================================
+   9. GRAPHICS QUALITY & FUR CUSTOMIZATION HANDLERS
+   ============================================================================ */
+function applyGraphicsQuality(preset) {
+  CONFIG.quality = preset;
+  document.querySelectorAll("[data-quality]").forEach(b => {
+    b.classList.toggle("active", b.dataset.quality === preset);
+  });
+
+  if (preset === "quest") {
+    renderer.setPixelRatio(1.0);
+    renderer.shadowMap.enabled = false;
+    sunLight.castShadow = false;
+    canopyInstanced.castShadow = false;
+  } else if (preset === "high") {
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.35));
+    renderer.shadowMap.enabled = true;
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.set(1024, 1024);
+    canopyInstanced.castShadow = true;
+  } else {
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
+    renderer.shadowMap.enabled = true;
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.set(2048, 2048);
+    canopyInstanced.castShadow = true;
+  }
+  renderer.setSize(innerWidth, innerHeight);
+}
+
+document.querySelectorAll("[data-quality]").forEach(btn => {
+  btn.addEventListener("click", () => applyGraphicsQuality(btn.dataset.quality));
+});
+
+document.querySelectorAll("[data-fur]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll("[data-fur]").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    CONFIG.furHex = parseInt(btn.dataset.fur, 16);
+    matFur.color.setHex(CONFIG.furHex);
+  });
+});
+
+/* ============================================================================
+   10. WEB AUDIO (PROCEDURAL SURFACE SLAPS, PINCH CHIMES & FOREST WIND)
+   ============================================================================ */
+let audioCtx = null, masterGain = null, audioEnabled = true;
+
 function initAudio() {
- if (audio) { audio.resume(); return; }
- audio = new (window.AudioContext || window.webkitAudioContext)();
- master = audio.createGain();
- master.gain.value = 0.6;
- master.connect(audio.destination);
- musicButton.style.display = "block";
-}
-function playSlap(type = "grass", strength = 1) {
- if (!audio || !soundOn || audio.state !== "running") return;
- const now = audio.currentTime;
- const osc = audio.createOscillator();
- const gain = audio.createGain();
- const pitch = type === "wood" ? 155 : type === "bark" ? 125 : type === "pinch" ? 260 : 100;
- osc.type = type === "wood" ? "triangle" : "sine";
- osc.frequency.setValueAtTime(pitch + Math.random() * 20, now);
- osc.frequency.exponentialRampToValueAtTime(42, now + 0.09);
- gain.gain.setValueAtTime(Math.min(0.32, 0.08 + strength * 0.2), now);
- gain.gain.exponentialRampToValueAtTime(0.001, now + 0.095);
- osc.connect(gain); gain.connect(master);
- osc.start(now); osc.stop(now + 0.1);
-}
-musicButton.onclick = () => {
- soundOn = !soundOn;
- if (master && audio) master.gain.setTargetAtTime(soundOn ? 0.6 : 0, audio.currentTime, 0.1);
- musicButton.textContent = soundOn ? "♫ AUDIO ON" : "♫ AUDIO OFF";
-};
-
-/* -------------------- COLLISION & AUTO-FLOOR HEAD ADJUSTMENT -------------------- */
-let floorOffset = 0;
-const AUTO_HEAD_DROP = 0.36; // Pulls head/rig closer to the ground automatically
-const BODY_RADIUS = 0.36;
-const BODY_HEIGHT = 1.25;
-
-calBtn.onclick = () => {
- floorOffset = floorOffset >= 0.4 ? 0 : +(floorOffset + 0.2).toFixed(2);
- calBtn.textContent = `AUTO-FLOOR OFFSET: +${floorOffset.toFixed(2)}m`;
-};
-
-function applyAutoFloorHeadAdjustment() {
- // Keep rigOffset slightly lowered so your head sits closer to the ground/surfaces
- rigOffset.position.set(0, -AUTO_HEAD_DROP + floorOffset, 0);
-}
-
-function getFloorSurface(p) {
- const gY = groundHeight(p.x, p.z) + floorOffset;
- if (p.y <= gY + 0.22) return "grass";
-
- // Check OBB top/surface contact for floor-pushing (no wall-climbing!)
- const tmp = new THREE.Vector3();
- for (const b of obbs) {
-  tmp.copy(p).sub(b.center).applyMatrix4(b.invMat);
-  if (
-   Math.abs(tmp.x) <= b.half.x + 0.2 &&
-   Math.abs(tmp.z) <= b.half.z + 0.2 &&
-   tmp.y >= -b.half.y - 0.15 &&
-   tmp.y <= b.half.y + 0.22
-  ) return b.type;
- }
- return null;
-}
-
-function findPinchHold(worldPos) {
- for (const h of pinchHolds) {
-  if (worldPos.distanceTo(h.pos) <= h.radius + 0.35) return h;
- }
- return null;
-}
-
-function resolvePlayerCollisions(vel) {
- const p = player.position;
-
- // 1. Ground height
- const gY = groundHeight(p.x, p.z);
- if (p.y < gY) {
-  p.y = gY;
-  if (vel.y < 0) vel.y = 0;
- }
-
- // 2. Non-climbable tree trunks
- for (const t of solidTrunks) {
-  if (p.y + BODY_HEIGHT > t.yMin && p.y < t.yMax) {
-   const dx = p.x - t.x, dz = p.z - t.z;
-   const dist = Math.hypot(dx, dz);
-   const minDist = t.r + BODY_RADIUS;
-   if (dist < minDist && dist > 0.0001) {
-    p.x = t.x + (dx / dist) * minDist;
-    p.z = t.z + (dz / dist) * minDist;
-   }
+  if (audioCtx) {
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    return;
   }
- }
+  audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  masterGain = audioCtx.createGain();
+  masterGain.gain.value = 0.6;
+  masterGain.connect(audioCtx.destination);
 
- // 3. Exact OBB collision (platforms, stump walls, pillars)
- const local = new THREE.Vector3();
- const clamped = new THREE.Vector3();
- const pushWorld = new THREE.Vector3();
- for (const b of obbs) {
-  local.copy(p).add(new THREE.Vector3(0, BODY_HEIGHT * 0.5, 0)).sub(b.center).applyMatrix4(b.invMat);
-  clamped.set(
-   THREE.MathUtils.clamp(local.x, -b.half.x, b.half.x),
-   THREE.MathUtils.clamp(local.y, -b.half.y, b.half.y),
-   THREE.MathUtils.clamp(local.z, -b.half.z, b.half.z)
-  );
-  const diff = local.clone().sub(clamped);
-  const distSq = diff.lengthSq();
-  if (distSq < BODY_RADIUS * BODY_RADIUS) {
-   const dist = Math.sqrt(distSq) || 0.0001;
-   const pen = BODY_RADIUS - dist;
-   diff.multiplyScalar(pen / dist);
-   pushWorld.copy(diff).applyMatrix4(b.rotMat);
-   p.add(pushWorld);
-   if (pushWorld.y > 0.05 && vel.y < 0) vel.y = 0;
-  }
- }
+  // Subtle forest breeze loop
+  const buf = audioCtx.createBuffer(1, audioCtx.sampleRate * 2, audioCtx.sampleRate);
+  const data = buf.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  const noise = audioCtx.createBufferSource();
+  noise.buffer = buf;
+  noise.loop = true;
 
- // 4. Canyon border
- const limit = arenaHalf - 3.3;
- p.x = THREE.MathUtils.clamp(p.x, -limit, limit);
- p.z = THREE.MathUtils.clamp(p.z, -limit, limit);
+  const filter = audioCtx.createBiquadFilter();
+  filter.type = "lowpass";
+  filter.frequency.value = 320;
+
+  const windGain = audioCtx.createGain();
+  windGain.gain.value = 0.022;
+  noise.connect(filter);
+  filter.connect(windGain);
+  windGain.connect(masterGain);
+  noise.start();
+
+  audioBtn.style.display = "block";
 }
 
-/* -------------------- FLOOR-PUSH + PINCH-CLIMB LOCOMOTION -------------------- */
-let xrSession = null, referenceSpace = null;
+function playContactSound(type = "grass", strength = 1) {
+  if (!audioCtx || !audioEnabled || audioCtx.state !== "running") return;
+  const now = audioCtx.currentTime;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+
+  const baseFreq =
+    type === "wood" ? 160 :
+    type === "bark" ? 128 :
+    type === "pinch" ? 290 : 102;
+
+  osc.type = type === "wood" || type === "pinch" ? "triangle" : "sine";
+  osc.frequency.setValueAtTime(baseFreq + Math.random() * 22, now);
+  osc.frequency.exponentialRampToValueAtTime(44, now + 0.095);
+
+  const vol = Math.min(0.34, 0.07 + strength * 0.22);
+  gain.gain.setValueAtTime(vol, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+
+  osc.connect(gain);
+  gain.connect(masterGain);
+  osc.start(now);
+  osc.stop(now + 0.11);
+}
+
+audioBtn.addEventListener("click", () => {
+  audioEnabled = !audioEnabled;
+  if (masterGain && audioCtx) {
+    masterGain.gain.setTargetAtTime(audioEnabled ? 0.6 : 0, audioCtx.currentTime, 0.08);
+  }
+  audioBtn.textContent = audioEnabled ? "♫ AUDIO ON" : "♫ AUDIO OFF";
+});
+
+/* ============================================================================
+   11. HEAD-SYNCED FLOOR ADJUSTMENT + HEAD-ONLY & HAND-ONLY COLLISION
+   ============================================================================ */
+const HEAD_RADIUS = 0.22;
+const HAND_RADIUS = 0.20;
+const TARGET_EYE_HEIGHT = 1.15; // Keeps head comfortably close to the ground/surfaces
+
+// Auto-adjusts rig vertical offset based on real headset height above playspace floor
+function syncFloorWithHead(headLocalY) {
+  const clampedHead = THREE.MathUtils.clamp(headLocalY, 0.35, 2.2);
+  const autoShift = TARGET_EYE_HEIGHT - clampedHead;
+  rigOffset.position.y = THREE.MathUtils.clamp(autoShift, -0.55, 0.45) + CONFIG.floorTrim;
+}
+
+// Resolves sphere collisions ONLY for head (pushes player rig out) & hands (deflects velocity)
+function resolveSphereWorld(sphereCenter, radius, vel, isHead) {
+  // 1. Floor surface clamp
+  const floorY = groundHeight(sphereCenter.x, sphereCenter.z) + CONFIG.floorTrim;
+  if (isHead) {
+    // Prevent head from ever dipping below terrain
+    if (sphereCenter.y - radius < floorY) {
+      const pen = (floorY + radius) - sphereCenter.y;
+      player.position.y += pen;
+      if (vel.y < 0) vel.y = 0;
+    }
+  }
+
+  // 2. Non-climbable tree trunks
+  for (const t of solidTrunks) {
+    if (sphereCenter.y + radius < t.yMin || sphereCenter.y - radius > t.yMax) continue;
+    const dx = sphereCenter.x - t.x;
+    const dz = sphereCenter.z - t.z;
+    const dist = Math.hypot(dx, dz) || 0.0001;
+    const minDist = t.r + radius;
+    if (dist < minDist) {
+      const nx = dx / dist;
+      const nz = dz / dist;
+      const pen = minDist - dist;
+      if (isHead) {
+        player.position.x += nx * pen;
+        player.position.z += nz * pen;
+      }
+      const vn = vel.x * nx + vel.z * nz;
+      if (vn < 0) {
+        vel.x -= nx * vn * 1.1;
+        vel.z -= nz * vn * 1.1;
+      }
+    }
+  }
+
+  // 3. Oriented Bounding Boxes (Stump walls, decks, bridges, pillars)
+  const local = new THREE.Vector3();
+  const clamped = new THREE.Vector3();
+  const normal = new THREE.Vector3();
+
+  for (const b of obbs) {
+    local.copy(sphereCenter).sub(b.center).applyMatrix4(b.invMat);
+    clamped.set(
+      THREE.MathUtils.clamp(local.x, -b.half.x, b.half.x),
+      THREE.MathUtils.clamp(local.y, -b.half.y, b.half.y),
+      THREE.MathUtils.clamp(local.z, -b.half.z, b.half.z)
+    );
+    const diff = local.clone().sub(clamped);
+    const distSq = diff.lengthSq();
+    if (distSq < radius * radius) {
+      const dist = Math.sqrt(distSq) || 0.0001;
+      normal.copy(diff).divideScalar(dist).applyMatrix4(b.rotMat).normalize();
+      const pen = radius - dist;
+      if (isHead) {
+        player.position.addScaledVector(normal, pen);
+      }
+      const vn = vel.dot(normal);
+      if (vn < 0) {
+        vel.addScaledVector(normal, -vn * 1.1);
+      }
+    }
+  }
+
+  // 4. Canyon perimeter walls
+  const limit = arenaHalf - 3.2 - radius;
+  if (isHead) {
+    if (player.position.x < -limit) { player.position.x = -limit; if (vel.x < 0) vel.x = 0; }
+    if (player.position.x >  limit) { player.position.x =  limit; if (vel.x > 0) vel.x = 0; }
+    if (player.position.z < -limit) { player.position.z = -limit; if (vel.z < 0) vel.z = 0; }
+    if (player.position.z >  limit) { player.position.z =  limit; if (vel.z > 0) vel.z = 0; }
+  }
+}
+
+// Detects floor / deck / bark surfaces that hands can push off
+function getHandPushSurface(handPos) {
+  const floorY = groundHeight(handPos.x, handPos.z) + CONFIG.floorTrim;
+  if (handPos.y <= floorY + HAND_RADIUS) return "grass";
+
+  const local = new THREE.Vector3();
+  for (const b of obbs) {
+    local.copy(handPos).sub(b.center).applyMatrix4(b.invMat);
+    if (
+      Math.abs(local.x) <= b.half.x + HAND_RADIUS &&
+      Math.abs(local.y) <= b.half.y + HAND_RADIUS &&
+      Math.abs(local.z) <= b.half.z + HAND_RADIUS
+    ) {
+      return b.type;
+    }
+  }
+  return null;
+}
+
+function findNearestPinchHold(handPos) {
+  for (const h of pinchHolds) {
+    if (handPos.distanceTo(h.pos) <= h.radius + 0.36) return h;
+  }
+  return null;
+}
+
+/* ============================================================================
+   12. WEBXR LOCOMOTION LOOP (NO BODY COLLISION — HEAD & HANDS ONLY)
+   ============================================================================ */
+let xrSession = null;
+let referenceSpace = null;
 const velocity = new THREE.Vector3();
 
 const PHYSICS = {
- gravity: 11.5,
- maxSpeed: 12.5,
- pushGain: 1.35,
- airDrag: 0.42,
- floorDrag: 11.5, // Grippy floor feel
- maxStepImpulse: 0.65
+  gravity: 11.2,
+  maxSpeed: 13.0,
+  airDrag: 0.38,
+  floorGripDrag: 10.5,
+  maxImpulseStep: 0.65
 };
 
-function updateXRControllersAndLocomotion(xrFrame, dt) {
- if (!xrFrame || !referenceSpace || !xrSession) return;
- applyAutoFloorHeadAdjustment();
+function updateWebXR(xrFrame, dt) {
+  if (!xrFrame || !referenceSpace || !xrSession) return;
 
- let floorTouching = false;
- let anyPinching = false;
- const totalPush = new THREE.Vector3();
- const pinchPull = new THREE.Vector3();
-
- const headWorld = new THREE.Vector3();
- camera.getWorldPosition(headWorld);
- const headQuat = new THREE.Quaternion();
- camera.getWorldQuaternion(headQuat);
-
- for (const side of ["left", "right"]) {
-  const state = arms[side];
-  const source = [...xrSession.inputSources].find(s => s.handedness === side);
-  state.source = source || null;
-  if (!source) {
-   state.hand.group.visible = false;
-   state.arm.visible = false;
-   state.ready = false;
-   state.wasTouching = false;
-   state.pinching = false;
-   continue;
+  // Read head pose in playspace coordinates to auto-adjust floor height
+  const viewerPose = xrFrame.getViewerPose(referenceSpace);
+  if (viewerPose) {
+    syncFloorWithHead(viewerPose.transform.position.y);
   }
 
-  const space = source.gripSpace || source.targetRaySpace;
-  if (!space) continue;
-  const pose = xrFrame.getPose(space, referenceSpace);
-  if (!pose) continue;
+  const headWorld = new THREE.Vector3();
+  const headQuat  = new THREE.Quaternion();
+  camera.getWorldPosition(headWorld);
+  camera.getWorldQuaternion(headQuat);
 
-  const p = pose.transform.position;
-  const o = pose.transform.orientation;
-  const localPos = new THREE.Vector3(p.x, p.y, p.z);
-  const rot = new THREE.Quaternion(o.x, o.y, o.z, o.w);
+  let anyFloorContact = false;
+  let anyPinching = false;
+  const totalPush = new THREE.Vector3();
+  const totalPinchPull = new THREE.Vector3();
 
-  state.world.copy(localPos).add(player.position);
-  state.hand.group.position.copy(state.world);
-  state.hand.group.quaternion.copy(rot);
-  state.hand.group.visible = true;
+  // Reset pinch hold emissive highlight
+  for (const h of pinchHolds) h.mesh.material = matPinch;
 
-  const btns = source.gamepad?.buttons || [];
-  const trigger = btns[0]?.value || 0;
-  const grip = btns[1]?.value || 0;
-  const pinchPressed = trigger > 0.55 || grip > 0.65;
+  for (const side of ["left", "right"]) {
+    const state = arms[side];
+    const source = [...xrSession.inputSources].find(s => s.handedness === side);
+    state.source = source || null;
 
-  for (const f of state.hand.fingers) f.rotation.x = -0.12 - trigger * 0.9 - grip * 0.25;
-  state.hand.thumb.rotation.z = (side === "left" ? -0.65 : 0.65) + trigger * 0.35;
+    if (!source) {
+      state.hand.group.visible = false;
+      state.arm.visible = false;
+      state.ready = false;
+      state.wasTouching = false;
+      state.pinching = false;
+      continue;
+    }
 
-  const shoulderOffset = new THREE.Vector3(side === "left" ? -0.24 : 0.24, -0.24, 0.02).applyQuaternion(headQuat);
-  positionArm(state.arm, headWorld.clone().add(shoulderOffset), state.world);
-  state.arm.visible = true;
+    const space = source.gripSpace || source.targetRaySpace;
+    if (!space) continue;
+    const pose = xrFrame.getPose(space, referenceSpace);
+    if (!pose) continue;
 
-  // Pinch-climb on pinch holds ONLY (no wall/tree climbing)
-  const hold = findPinchHold(state.world);
-  if (pinchPressed && hold) {
-   if (!state.pinching) {
-    state.pinching = true;
-    state.pinchAnchor.copy(hold.pos);
-    playSlap("pinch", 0.7);
-    source.gamepad?.hapticActuators?.[0]?.pulse?.(0.6, 35);
-   }
-   const pull = state.pinchAnchor.clone().sub(state.world);
-   pinchPull.addScaledVector(pull, 5.5);
-   anyPinching = true;
+    const p = pose.transform.position;
+    const o = pose.transform.orientation;
+    const localPos = new THREE.Vector3(p.x, p.y, p.z);
+    const rot = new THREE.Quaternion(o.x, o.y, o.z, o.w);
+
+    // Position hand in world space including player rig + rigOffset
+    state.world.copy(localPos).add(player.position).add(rigOffset.position);
+    state.hand.group.position.copy(state.world);
+    state.hand.group.quaternion.copy(rot);
+    state.hand.group.visible = true;
+
+    // Finger & thumb articulation
+    const btns = source.gamepad?.buttons || [];
+    const trigger = btns[0]?.value || 0;
+    const grip    = btns[1]?.value || 0;
+    const pinchPressed = trigger > 0.52 || grip > 0.62;
+
+    for (const f of state.hand.fingers) {
+      f.rotation.x = -0.12 - trigger * 0.9 - grip * 0.25;
+    }
+    state.hand.thumb.rotation.z = (side === "left" ? -0.65 : 0.65) + trigger * 0.35;
+
+    // Attach upper arm to head-relative shoulder
+    const shoulderOffset = new THREE.Vector3(side === "left" ? -0.24 : 0.24, -0.24, 0.02);
+    shoulderOffset.applyQuaternion(headQuat);
+    updateArmTransform(state.arm, headWorld.clone().add(shoulderOffset), state.world);
+    state.arm.visible = true;
+
+    // 1. Pinch-Climb check
+    const hold = findNearestPinchHold(state.world);
+    if (hold) hold.mesh.material = matPinchActive;
+
+    if (pinchPressed && hold) {
+      if (!state.pinching) {
+        state.pinching = true;
+        state.pinchHold = hold;
+        state.pinchAnchor.copy(hold.pos);
+        playContactSound("pinch", 0.75);
+        source.gamepad?.hapticActuators?.[0]?.pulse?.(0.65, 35);
+      }
+      const pullVec = state.pinchAnchor.clone().sub(state.world);
+      totalPinchPull.addScaledVector(pullVec, 5.8);
+      anyPinching = true;
+    } else {
+      state.pinching = false;
+      state.pinchHold = null;
+    }
+
+    // 2. Floor / Platform Surface Push check
+    const surface = getHandPushSurface(state.world);
+    const touching = surface !== null;
+
+    if (state.ready) {
+      const localDelta = state.prevLocal.clone().sub(localPos);
+      if (touching && !state.wasTouching) {
+        playContactSound(surface, Math.min(1, localDelta.length() * 6.5));
+        source.gamepad?.hapticActuators?.[0]?.pulse?.(0.55, 28);
+      }
+      if (touching && localDelta.lengthSq() > 0.000002) {
+        if (localDelta.length() > PHYSICS.maxImpulseStep) {
+          localDelta.setLength(PHYSICS.maxImpulseStep);
+        }
+        totalPush.add(localDelta);
+      }
+    }
+
+    if (touching) anyFloorContact = true;
+    state.prevLocal.copy(localPos);
+    state.ready = true;
+    state.wasTouching = touching;
+  }
+
+  // Integrate locomotion velocity
+  if (anyPinching) {
+    velocity.lerp(totalPinchPull, 0.48);
+    velocity.y = Math.max(velocity.y, 1.35);
   } else {
-   state.pinching = false;
+    if (totalPush.lengthSq() > 0) {
+      const pushVel = totalPush.multiplyScalar(CONFIG.pushPower / Math.max(dt, 0.006));
+      velocity.lerp(pushVel, 0.76);
+    }
+
+    const drag = anyFloorContact ? PHYSICS.floorGripDrag : PHYSICS.airDrag;
+    const damp = Math.exp(-drag * dt);
+    velocity.x *= damp;
+    velocity.z *= damp;
+    if (anyFloorContact && velocity.y < 0) velocity.y *= damp;
+
+    velocity.y -= PHYSICS.gravity * dt;
   }
 
-  // Grippy floor/platform push
-  const surface = getFloorSurface(state.world);
-  const touching = surface !== null;
-  if (state.ready) {
-   const localDelta = state.prevLocal.clone().sub(localPos);
-   if (touching && !state.wasTouching) {
-    playSlap(surface, Math.min(1, localDelta.length() * 6));
-    source.gamepad?.hapticActuators?.[0]?.pulse?.(0.55, 30);
-   }
-   if (touching && localDelta.lengthSq() > 0.000002) {
-    if (localDelta.length() > PHYSICS.maxStepImpulse) localDelta.setLength(PHYSICS.maxStepImpulse);
-    totalPush.add(localDelta);
-   }
+  if (velocity.length() > PHYSICS.maxSpeed) {
+    velocity.setLength(PHYSICS.maxSpeed);
   }
-  if (touching) floorTouching = true;
-  state.prevLocal.copy(localPos);
-  state.ready = true;
-  state.wasTouching = touching;
- }
 
- if (anyPinching) {
-  // Pinch-climb holds you up cleanly without gravity falling
-  velocity.lerp(pinchPull, 0.45);
-  velocity.y = Math.max(velocity.y, 1.2);
- } else {
-  if (totalPush.lengthSq() > 0) {
-   const pushVel = totalPush.multiplyScalar(PHYSICS.pushGain / Math.max(dt, 0.006));
-   velocity.lerp(pushVel, 0.75);
+  // Move player rig
+  player.position.addScaledVector(velocity, dt);
+
+  // Keep player feet grounded on terrain + resolve HEAD-ONLY and HAND-ONLY collisions (zero body box)
+  const terrainY = groundHeight(player.position.x, player.position.z) + CONFIG.floorTrim;
+  if (player.position.y < terrainY) {
+    player.position.y = terrainY;
+    if (velocity.y < 0) velocity.y = 0;
   }
-  const drag = floorTouching ? PHYSICS.floorDrag : PHYSICS.airDrag;
-  const damp = Math.exp(-drag * dt);
-  velocity.x *= damp;
-  velocity.z *= damp;
-  if (floorTouching && velocity.y < 0) velocity.y *= damp;
-  velocity.y -= PHYSICS.gravity * dt;
- }
 
- if (velocity.length() > PHYSICS.maxSpeed) velocity.setLength(PHYSICS.maxSpeed);
+  camera.getWorldPosition(headWorld);
+  resolveSphereWorld(headWorld, HEAD_RADIUS, velocity, true);
 
- player.position.addScaledVector(velocity, dt);
- resolvePlayerCollisions(velocity);
+  for (const side of ["left", "right"]) {
+    if (arms[side].hand.group.visible) {
+      resolveSphereWorld(arms[side].world, HAND_RADIUS, velocity, false);
+    }
+  }
 }
 
-/* -------------------- DESKTOP PREVIEW -------------------- */
-let desktopActive = false;
+/* ============================================================================
+   13. DESKTOP EXPLORE MODE (WASD + MOUSE LOOK + SPACE + E PINCH-CLIMB)
+   ============================================================================ */
+let desktopMode = false;
 const keys = {};
 let yaw = 0, pitch = 0;
 
-desktopBtn.onclick = () => {
- desktopActive = true;
- $("menu").style.display = "none";
- applyAutoFloorHeadAdjustment();
- initAudio();
- renderer.domElement.requestPointerLock?.();
- hud.textContent = "DESKTOP PREVIEW · WASD · SPACE JUMP · HOLD E TO PINCH-CLIMB";
-};
+desktopBtn.addEventListener("click", () => {
+  desktopMode = true;
+  gorillaMenu.style.display = "none";
+  menuBtn.style.display = "block";
+  syncFloorWithHead(1.45);
+  initAudio();
+  renderer.domElement.requestPointerLock?.();
+  hudBar.textContent = "DESKTOP MODE · WASD MOVE · SPACE JUMP · HOLD E PINCH-CLIMB";
+});
+
+menuBtn.addEventListener("click", () => {
+  desktopMode = false;
+  document.exitPointerLock?.();
+  gorillaMenu.style.display = "flex";
+  menuBtn.style.display = "none";
+});
 
 window.addEventListener("keydown", e => { keys[e.code] = true; });
 window.addEventListener("keyup", e => { keys[e.code] = false; });
 window.addEventListener("mousemove", e => {
- if (!desktopActive || document.pointerLockElement !== renderer.domElement) return;
- yaw -= e.movementX * 0.0022;
- pitch = THREE.MathUtils.clamp(pitch - e.movementY * 0.0022, -1.45, 1.45);
- camera.rotation.order = "YXZ";
- camera.rotation.y = yaw;
- camera.rotation.x = pitch;
+  if (!desktopMode || document.pointerLockElement !== renderer.domElement) return;
+  yaw -= e.movementX * 0.0022;
+  pitch = THREE.MathUtils.clamp(pitch - e.movementY * 0.0022, -1.45, 1.45);
+  camera.rotation.order = "YXZ";
+  camera.rotation.y = yaw;
+  camera.rotation.x = pitch;
 });
-renderer.domElement.addEventListener("click", () => { if (desktopActive) renderer.domElement.requestPointerLock?.(); });
+renderer.domElement.addEventListener("click", () => {
+  if (desktopMode) renderer.domElement.requestPointerLock?.();
+});
 
 function updateDesktop(dt) {
- const forward = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
- const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
- const move = new THREE.Vector3();
- if (keys["KeyW"]) move.add(forward);
- if (keys["KeyS"]) move.sub(forward);
- if (keys["KeyD"]) move.add(right);
- if (keys["KeyA"]) move.sub(right);
- if (move.lengthSq() > 0) move.normalize().multiplyScalar(8.5);
+  syncFloorWithHead(1.45);
+  const forward = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
+  const right   = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
+  const move = new THREE.Vector3();
 
- const nearHold = pinchHolds.some(h => h.pos.distanceTo(player.position.clone().add(new THREE.Vector3(0, 1.3, 0))) < 3.2);
- if (keys["KeyE"] && nearHold) {
-  velocity.x = move.x * 0.4;
-  velocity.z = move.z * 0.4;
-  velocity.y = 4.6;
- } else {
-  velocity.x = move.x;
-  velocity.z = move.z;
-  velocity.y -= PHYSICS.gravity * dt;
-  if (keys["Space"] && Math.abs(velocity.y) < 0.05) {
-   velocity.y = 7.2;
-   playSlap("grass", 0.7);
+  if (keys["KeyW"]) move.add(forward);
+  if (keys["KeyS"]) move.sub(forward);
+  if (keys["KeyD"]) move.add(right);
+  if (keys["KeyA"]) move.sub(right);
+  if (move.lengthSq() > 0) move.normalize().multiplyScalar(8.8);
+
+  const headWorld = new THREE.Vector3();
+  camera.getWorldPosition(headWorld);
+  const nearHold = findNearestPinchHold(headWorld.clone().add(new THREE.Vector3(0, 0.2, 0)));
+
+  if (keys["KeyE"] && nearHold) {
+    velocity.x = move.x * 0.45;
+    velocity.z = move.z * 0.45;
+    velocity.y = 4.8;
+  } else {
+    velocity.x = move.x;
+    velocity.z = move.z;
+    velocity.y -= PHYSICS.gravity * dt;
+    if (keys["Space"] && Math.abs(velocity.y) < 0.05) {
+      velocity.y = 7.5;
+      playContactSound("grass", 0.7);
+    }
   }
- }
- player.position.addScaledVector(velocity, dt);
- resolvePlayerCollisions(velocity);
+
+  player.position.addScaledVector(velocity, dt);
+
+  const terrainY = groundHeight(player.position.x, player.position.z) + CONFIG.floorTrim;
+  if (player.position.y < terrainY) {
+    player.position.y = terrainY;
+    if (velocity.y < 0) velocity.y = 0;
+  }
+
+  camera.getWorldPosition(headWorld);
+  resolveSphereWorld(headWorld, HEAD_RADIUS, velocity, true);
 }
 
-/* -------------------- WEBXR -------------------- */
-let supported = false;
-async function checkVR() {
- if (!window.isSecureContext) { message.textContent = "Open via HTTPS for WebXR."; enter.textContent = "HTTPS REQUIRED"; return; }
- if (!navigator.xr) { message.textContent = "WebXR not detected. Use Desktop Preview."; enter.textContent = "VR NOT DETECTED"; return; }
- try { supported = await navigator.xr.isSessionSupported("immersive-vr"); } catch (e) { debug.textContent = e.message; }
- if (supported) {
-  enter.disabled = false;
-  enter.textContent = "ENTER FOREST VR";
-  message.textContent = "Grippy floor push + gold pinch-climb holds ready. Trees are non-climbable.";
- } else {
-  enter.textContent = "VR NOT SUPPORTED";
-  message.textContent = "Headset not detected. Use Desktop Preview.";
- }
+/* ============================================================================
+   14. WEBXR SESSION MANAGEMENT
+   ============================================================================ */
+let vrSupported = false;
+
+async function initWebXRCheck() {
+  if (!window.isSecureContext) {
+    enterVrBtn.textContent = "HTTPS REQUIRED FOR VR";
+    statusBanner.textContent = "Open this page over HTTPS (GitHub Pages) to launch Quest VR.";
+    return;
+  }
+  if (!navigator.xr) {
+    enterVrBtn.textContent = "VR NOT DETECTED";
+    statusBanner.textContent = "No WebXR headset detected. Use Desktop Explore Mode or open in Meta Quest Browser.";
+    return;
+  }
+  try {
+    vrSupported = await navigator.xr.isSessionSupported("immersive-vr");
+  } catch (err) {
+    statusBanner.textContent = `WebXR check warning: ${err.message}`;
+  }
+
+  if (vrSupported) {
+    enterVrBtn.disabled = false;
+    enterVrBtn.textContent = "ENTER JUNGLE VR";
+    statusBanner.textContent = "Quest VR ready! Head-synced floor, head/hand-only collision, and pinch-climb holds active.";
+  } else {
+    enterVrBtn.textContent = "VR NOT SUPPORTED";
+    statusBanner.textContent = "Immersive VR unavailable on this device. Click Desktop Explore Mode below.";
+  }
 }
 
-enter.onclick = async () => {
- if (!supported) return;
- enter.disabled = true;
- desktopActive = false;
- try {
-  initAudio();
-  xrSession = await navigator.xr.requestSession("immersive-vr", { requiredFeatures: ["local-floor"] });
-  renderer.xr.setReferenceSpaceType("local-floor");
-  await renderer.xr.setSession(xrSession);
-  referenceSpace = renderer.xr.getReferenceSpace();
-  applyAutoFloorHeadAdjustment();
-  $("menu").style.display = "none";
-  hud.textContent = "VR ACTIVE · GRIPPY FLOOR + PINCH HOLDS";
-  xrSession.addEventListener("end", () => {
-   xrSession = null; referenceSpace = null;
-   $("menu").style.display = "grid"; enter.disabled = false; enter.textContent = "ENTER FOREST VR";
-  });
- } catch (e) {
-  xrSession = null; enter.disabled = false; enter.textContent = "TRY AGAIN"; message.textContent = "VR error: " + e.message;
- }
-};
+enterVrBtn.addEventListener("click", async () => {
+  if (!vrSupported) return;
+  enterVrBtn.disabled = true;
+  desktopMode = false;
 
-/* -------------------- MAIN LOOP -------------------- */
+  try {
+    initAudio();
+    xrSession = await navigator.xr.requestSession("immersive-vr", {
+      requiredFeatures: ["local-floor"]
+    });
+    renderer.xr.setReferenceSpaceType("local-floor");
+    await renderer.xr.setSession(xrSession);
+    referenceSpace = renderer.xr.getReferenceSpace();
+
+    gorillaMenu.style.display = "none";
+    hudBar.textContent = "JUNGLE VR · HEAD-SYNCED FLOOR & PINCH CLIMB";
+
+    xrSession.addEventListener("inputsourceschange", () => {
+      for (const s of ["left", "right"]) {
+        arms[s].ready = false;
+        arms[s].wasTouching = false;
+        arms[s].pinching = false;
+      }
+    });
+
+    xrSession.addEventListener("end", () => {
+      xrSession = null;
+      referenceSpace = null;
+      gorillaMenu.style.display = "flex";
+      enterVrBtn.disabled = false;
+      enterVrBtn.textContent = "ENTER JUNGLE VR";
+      hudBar.textContent = "JUNGLE VR · READY";
+    });
+  } catch (err) {
+    xrSession = null;
+    enterVrBtn.disabled = false;
+    enterVrBtn.textContent = "RETRY VR LAUNCH";
+    statusBanner.textContent = `VR launch error: ${err.message}`;
+  }
+});
+
+/* ============================================================================
+   15. MAIN ANIMATION LOOP & RESIZE
+   ============================================================================ */
 const clock = new THREE.Clock();
+
 renderer.setAnimationLoop((time, xrFrame) => {
- const dt = Math.min(clock.getDelta(), 0.035);
- const t = clock.elapsedTime;
- for (const f of fireflies) {
-  f.mesh.position.x = f.x + Math.sin(t * 0.8 + f.phase) * 0.6;
-  f.mesh.position.y = f.y + Math.sin(t * 1.3 + f.phase) * 0.3;
-  f.mesh.position.z = f.z + Math.cos(t * 0.7 + f.phase) * 0.6;
- }
- if (renderer.xr.isPresenting && xrFrame) {
-  updateXRControllersAndLocomotion(xrFrame, dt);
- } else if (desktopActive) {
-  updateDesktop(dt);
- }
- renderer.render(scene, camera);
+  const dt = Math.min(clock.getDelta(), 0.035);
+  const elapsed = clock.elapsedTime;
+
+  // Animate ambient forest fireflies
+  for (const f of fireflies) {
+    f.mesh.position.x = f.x + Math.sin(elapsed * 0.75 + f.phase) * 0.65;
+    f.mesh.position.y = f.y + Math.sin(elapsed * 1.25 + f.phase) * 0.35;
+    f.mesh.position.z = f.z + Math.cos(elapsed * 0.68 + f.phase) * 0.65;
+  }
+
+  if (renderer.xr.isPresenting && xrFrame) {
+    updateWebXR(xrFrame, dt);
+    const lTag = arms.left.source ? "L:OK" : "L:--";
+    const rTag = arms.right.source ? "R:OK" : "R:--";
+    hudBar.textContent = `JUNGLE VR · ${lTag} · ${rTag} · TRIM ${CONFIG.floorTrim >= 0 ? "+" : ""}${CONFIG.floorTrim.toFixed(2)}m`;
+  } else if (desktopMode) {
+    updateDesktop(dt);
+  }
+
+  renderer.render(scene, camera);
 });
 
 window.addEventListener("resize", () => {
- camera.aspect = innerWidth / innerHeight;
- camera.updateProjectionMatrix();
- renderer.setSize(innerWidth, innerHeight);
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
 });
 
 player.position.set(0, groundHeight(0, 0), 0);
-applyAutoFloorHeadAdjustment();
-await checkVR();
+applyGraphicsQuality("high");
+await initWebXRCheck();
 </script>
 </body>
 </html>
