@@ -16,7 +16,7 @@ button{cursor:pointer;border:0;border-radius:8px;font-weight:900;transition:tran
 button:active{transform:scale(0.97)}
 #enter{width:100%;padding:18px;margin-top:24px;background:#8ce070;color:#0d210e;font-size:16px;letter-spacing:2px;box-shadow:0 4px 0 #4d8a39}
 #enter:disabled{opacity:.45;cursor:not-allowed}
-#desktopBtn{width:100%;padding:12px;margin-top:10px;background:#1e3b24;color:#bce3b4;font-size:12px;letter-spacing:1.5px;border:1px solid #3c6943}
+#desktopBtn,#recalBtn{width:100%;padding:12px;margin-top:10px;background:#1e3b24;color:#bce3b4;font-size:12px;letter-spacing:1.5px;border:1px solid #3c6943}
 #message{font-size:13px;color:#cfe3cc;line-height:1.5;margin-top:16px}
 #debug{font-size:11px;color:#82a87e;margin-top:8px}
 #hud{position:fixed;left:14px;bottom:14px;color:#d8f3d0;font-size:12px;font-weight:700;z-index:4;pointer-events:none;text-shadow:0 1px 3px #000}
@@ -30,6 +30,7 @@ button:active{transform:scale(0.97)}
   <div class="sub">FOREST ARENA · QUEST EDITION</div>
   <button id="enter" disabled>CHECKING VR...</button>
   <button id="desktopBtn">DESKTOP PREVIEW (WASD + MOUSE)</button>
+  <button id="recalBtn">CALIBRATE FLOOR HEIGHT (0.00m)</button>
   <div id="message">Initializing forest geometry...</div>
   <div id="debug"></div>
  </div>
@@ -86,8 +87,8 @@ rockTex.repeat.set(6, 4);
 
 /* -------------------- SCENE & RENDERER -------------------- */
 const $ = id => document.getElementById(id);
-const enter = $("enter"), desktopBtn = $("desktopBtn"), message = $("message"), debug = $("debug");
-const hud = $("hud"), musicButton = $("music");
+const enter = $("enter"), desktopBtn = $("desktopBtn"), recalBtn = $("recalBtn");
+const message = $("message"), debug = $("debug"), hud = $("hud"), musicButton = $("music");
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x88b8d8);
@@ -106,7 +107,6 @@ renderer.xr.enabled = true;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 document.body.appendChild(renderer.domElement);
 
-// Bright, crisp Gorilla Tag style outdoor lighting
 const hemi = new THREE.HemisphereLight(0xdff4ff, 0x3b592b, 1.65);
 scene.add(hemi);
 
@@ -129,7 +129,6 @@ const matSkin = new THREE.MeshLambertMaterial({ color: 0xa67c56 });
 
 /* -------------------- TERRAIN & COLLISION SYSTEM -------------------- */
 function groundHeight(x, z) {
- // Flat bowl in the middle around the Stump, rolling hills around edges
  const dist = Math.hypot(x, z);
  const bowl = THREE.MathUtils.smoothstep(dist, 12, 55) * 2.2;
  return bowl + Math.sin(x * 0.06) * 0.35 + Math.cos(z * 0.06) * 0.35;
@@ -144,9 +143,8 @@ for (let i = 0; i < fp.count; i++) {
 floorGeo.computeVertexNormals();
 scene.add(new THREE.Mesh(floorGeo, matGrass));
 
-// Solid colliders: cylinders (trees) and boxes (platforms, ramps, walls)
-const cylinders = []; // { x, z, yMin, yMax, r, type }
-const boxes = [];     // { minX, maxX, minY, maxY, minZ, maxZ, type }
+const cylinders = [];
+const boxes = [];
 
 function addBox(x, y, z, w, h, d, mat, type = "wood", rotY = 0) {
  const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
@@ -154,7 +152,6 @@ function addBox(x, y, z, w, h, d, mat, type = "wood", rotY = 0) {
  mesh.rotation.y = rotY;
  scene.add(mesh);
 
- // Axis-aligned bounding box (handles 0 or 90 deg cleanly, plus generous bounds for angled ramps)
  const cos = Math.abs(Math.cos(rotY)), sin = Math.abs(Math.sin(rotY));
  const bw = w * cos + d * sin;
  const bd = w * sin + d * cos;
@@ -168,34 +165,28 @@ function addBox(x, y, z, w, h, d, mat, type = "wood", rotY = 0) {
 }
 
 /* -------------------- GORILLA TAG CENTRAL STUMP & TREEHOUSES -------------------- */
-// Giant hollow-style Spawn Stump at (0, 0, -8)
 function buildStump() {
  const sx = 0, sz = -10;
  const base = groundHeight(sx, sz);
- // Outer stump ring built from thick wooden wall segments with a doorway facing +Z
  const segments = 10;
  const radius = 5.2;
  for (let i = 0; i < segments; i++) {
   const angle = (i / segments) * Math.PI * 2;
-  // Leave doorway gap facing +Z (angle around PI/2)
   if (Math.sin(angle) > 0.82) continue;
   const wx = sx + Math.cos(angle) * radius;
   const wz = sz + Math.sin(angle) * radius;
   addBox(wx, base + 2.4, wz, 3.4, 4.8, 1.3, matBark, "bark", -angle + Math.PI / 2);
  }
- // Stump roof deck (climbable top!)
  addBox(sx, base + 5.0, sz, 11.5, 0.7, 11.5, matWood, "wood");
- // Giant branch extending from the Stump to start climbing routes
  addBox(sx + 6.5, base + 6.4, sz - 2, 7.5, 0.75, 2.2, matBark, "bark", 0.25);
 }
 buildStump();
 
-// Elevated Treehouse Platforms & Bridges
 addBox(-16, 4.5, -14, 7, 0.6, 7, matWood, "wood");
-addBox(-8, 4.8, -12, 9.5, 0.5, 2.4, matWood, "wood", 0.2); // Bridge to stump
+addBox(-8, 4.8, -12, 9.5, 0.5, 2.4, matWood, "wood", 0.2);
 addBox(16, 5.2, -14, 7, 0.6, 7, matWood, "wood");
 addBox(18, 9.0, -4, 6.5, 0.6, 6.5, matWood, "wood");
-addBox(17, 7.1, -9, 2.4, 0.5, 7.5, matWood, "wood"); // High bridge
+addBox(17, 7.1, -9, 2.4, 0.5, 7.5, matWood, "wood");
 addBox(-15, 8.5, 10, 7.5, 0.6, 7.5, matWood, "wood");
 addBox(0, 6.5, 18, 8.5, 0.6, 6.5, matWood, "wood");
 
@@ -221,7 +212,6 @@ function buildTree(x, z, scale = 1, hasBranches = true) {
 
  cylinders.push({ x, z, yMin: y, yMax: y + h, r: rBottom * 0.92, type: "bark" });
 
- // Chunky low-poly leaf canopy
  const leafMat = matLeaves[Math.floor(rand(0, matLeaves.length))];
  for (let i = 0; i < 4; i++) {
   const crown = new THREE.Mesh(
@@ -237,7 +227,6 @@ function buildTree(x, z, scale = 1, hasBranches = true) {
   scene.add(crown);
  }
 
- // Climbable thick branches
  if (hasBranches) {
   const bCount = Math.floor(rand(2, 4));
   for (let b = 0; b < bCount; b++) {
@@ -251,7 +240,6 @@ function buildTree(x, z, scale = 1, hasBranches = true) {
  }
 }
 
-// Place climbable trees near platforms + outer forest ring
 const heroTrees = [
  [-16, -14, 1.15], [16, -14, 1.15], [18, -4, 1.25],
  [-15, 10, 1.2], [0, 18, 1.2], [-10, 2, 1.0],
@@ -261,14 +249,13 @@ for (const [tx, tz, sc] of heroTrees) buildTree(tx, tz, sc, true);
 
 for (let i = 0; i < 65; i++) {
  const x = rand(-56, 56), z = rand(-56, 56);
- if (Math.hypot(x, z + 6) < 15) continue; // Keep spawn clearing open
+ if (Math.hypot(x, z + 6) < 15) continue;
  let tooClose = false;
  for (const c of cylinders) if (Math.hypot(x - c.x, z - c.z) < 5.5) tooClose = true;
  if (!tooClose) buildTree(x, z, rand(0.85, 1.3), i % 2 === 0);
 }
 
 /* -------------------- CANYON WALL-RUN BOUNDARY -------------------- */
-// Iconic slanted Gorilla Tag canyon walls so players can wall-climb & wall-run!
 const arenaHalf = 60;
 function buildWallRunBorder() {
  const wallHeight = 22;
@@ -287,38 +274,38 @@ function buildWallRunBorder() {
 }
 buildWallRunBorder();
 
-/* -------------------- GORILLA HANDS & ARMS -------------------- */
+/* -------------------- RESTORED BETTER GORILLA ARMS & HANDS -------------------- */
 function makeGorillaHand(isLeft) {
  const hand = new THREE.Group();
 
- // Chunky monkey palm
+ // Sculpted monkey palm
  const palm = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.08, 0.16), matSkin);
  hand.add(palm);
 
  // Fur cuff at wrist
- const wrist = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.075, 0.1, 8), matFur);
+ const wrist = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.082, 0.11, 9), matFur);
  wrist.rotation.x = Math.PI / 2;
- wrist.position.z = 0.09;
+ wrist.position.z = 0.095;
  hand.add(wrist);
 
  const fingers = [];
  for (let i = 0; i < 4; i++) {
-  const finger = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.03, 0.09), matSkin);
-  finger.position.set(-0.052 + i * 0.035, -0.015, -0.11);
+  const finger = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.032, 0.095), matSkin);
+  finger.position.set(-0.052 + i * 0.035, -0.015, -0.115);
   hand.add(finger);
   fingers.push(finger);
  }
 
- const thumb = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.032, 0.075), matSkin);
- thumb.position.set(isLeft ? 0.085 : -0.085, -0.01, -0.03);
- thumb.rotation.y = isLeft ? -0.6 : 0.6;
+ const thumb = new THREE.Mesh(new THREE.BoxGeometry(0.034, 0.034, 0.08), matSkin);
+ thumb.position.set(isLeft ? 0.088 : -0.088, -0.01, -0.03);
+ thumb.rotation.y = isLeft ? -0.65 : 0.65;
  hand.add(thumb);
 
  return { group: hand, fingers, thumb };
 }
 
 function makeGorillaArm() {
- const mesh = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.085, 1, 8), matFur);
+ const mesh = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.088, 1, 9), matFur);
  scene.add(mesh);
  return mesh;
 }
@@ -342,7 +329,7 @@ function positionArm(armMesh, shoulder, handPos) {
  armMesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
 }
 
-/* -------------------- SOUND EFFECTS (SLAPS & AMBIENCE) -------------------- */
+/* -------------------- SOUND EFFECTS -------------------- */
 let audio = null, master = null, soundOn = true;
 
 function initAudio() {
@@ -352,7 +339,6 @@ function initAudio() {
  master.gain.value = 0.6;
  master.connect(audio.destination);
 
- // Gentle wind rustle
  const buf = audio.createBuffer(1, audio.sampleRate * 2, audio.sampleRate);
  const d = buf.getChannelData(0);
  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -371,7 +357,7 @@ function playSlap(surfaceType, strength = 1) {
  const now = audio.currentTime;
  const osc = audio.createOscillator();
  const gain = audio.createGain();
- const pitch = surfaceType === "wood" ? 150 : surfaceType === "bark" ? 120 : surfaceType === "rock" ? 210 : 95;
+ const pitch = surfaceType === "wood" ? 155 : surfaceType === "bark" ? 125 : surfaceType === "rock" ? 215 : 100;
  osc.type = surfaceType === "wood" ? "triangle" : "sine";
  osc.frequency.setValueAtTime(pitch + Math.random() * 25, now);
  osc.frequency.exponentialRampToValueAtTime(38, now + 0.09);
@@ -391,15 +377,24 @@ musicButton.onclick = () => {
 };
 
 /* -------------------- SURFACE & COLLISION DETECTION -------------------- */
-const HAND_RADIUS = 0.14;
+let floorOffset = 0; // Adjustable in case Quest local-floor sits slightly off
+const HAND_RADIUS = 0.22;
 const BODY_RADIUS = 0.36;
 const BODY_HEIGHT = 1.45;
 
-// Returns surface type string ("grass", "bark", "wood", "rock") or null if in mid-air
-function getHandSurface(p) {
- if (p.y <= groundHeight(p.x, p.z) + HAND_RADIUS) return "grass";
+recalBtn.onclick = () => {
+ // Cycles floorOffset between 0.00, +0.25, +0.50 so standing push always catches
+ floorOffset = floorOffset >= 0.5 ? 0 : +(floorOffset + 0.25).toFixed(2);
+ recalBtn.textContent = `CALIBRATE FLOOR HEIGHT (+${floorOffset.toFixed(2)}m)`;
+};
 
- // Slanted wall-run boundary check
+function getHandSurface(p, localY, gripHeld) {
+ const gY = groundHeight(p.x, p.z) + floorOffset;
+ // Standing-friendly floor push: catches real floor contact AND low standing swings
+ if (p.y <= gY + HAND_RADIUS) return "grass";
+ if (localY <= 0.45 && p.y <= gY + 0.72) return "grass";
+ if (gripHeld && p.y <= gY + 1.05) return "grass";
+
  const wallEdge = arenaHalf - 2.6 - Math.max(0, p.y) * 0.22;
  if (Math.abs(p.x) >= wallEdge - HAND_RADIUS || Math.abs(p.z) >= wallEdge - HAND_RADIUS) {
   return "rock";
@@ -424,14 +419,12 @@ function getHandSurface(p) {
 function resolvePlayerCollisions(vel) {
  const p = player.position;
 
- // 1. Ground height
  const gY = groundHeight(p.x, p.z);
  if (p.y < gY) {
   p.y = gY;
   if (vel.y < 0) vel.y = 0;
  }
 
- // 2. Tree trunks
  for (const c of cylinders) {
   if (p.y + BODY_HEIGHT > c.yMin && p.y < c.yMax) {
    const dx = p.x - c.x, dz = p.z - c.z;
@@ -445,7 +438,6 @@ function resolvePlayerCollisions(vel) {
   }
  }
 
- // 3. Platforms & Stump walls (AABB resolution so you can stand on platforms!)
  for (const b of boxes) {
   const overlapX = Math.min(p.x + BODY_RADIUS - b.minX, b.maxX - (p.x - BODY_RADIUS));
   const overlapZ = Math.min(p.z + BODY_RADIUS - b.minZ, b.maxZ - (p.z - BODY_RADIUS));
@@ -453,7 +445,6 @@ function resolvePlayerCollisions(vel) {
 
   if (overlapX > 0 && overlapZ > 0 && overlapY > 0) {
    if (overlapY < overlapX && overlapY < overlapZ) {
-    // Landing on top of platform vs hitting head underneath
     if (p.y + BODY_HEIGHT * 0.5 > (b.minY + b.maxY) * 0.5) {
      p.y = b.maxY;
      if (vel.y < 0) vel.y = 0;
@@ -471,23 +462,22 @@ function resolvePlayerCollisions(vel) {
   }
  }
 
- // 4. Outer canyon walls
  const limit = arenaHalf - 3.2 - Math.max(0, p.y) * 0.22;
  p.x = THREE.MathUtils.clamp(p.x, -limit, limit);
  p.z = THREE.MathUtils.clamp(p.z, -limit, limit);
 }
 
-/* -------------------- TRUE GORILLA TAG LOCOMOTION -------------------- */
+/* -------------------- STANDING-FRIENDLY GORILLA TAG LOCOMOTION -------------------- */
 let xrSession = null, referenceSpace = null;
 const velocity = new THREE.Vector3();
 
 const PHYSICS = {
  gravity: 11.5,
- maxSpeed: 12.0,
- pushGain: 1.28,
+ maxSpeed: 12.5,
+ pushGain: 1.35,
  airDrag: 0.45,
- contactDrag: 10.0,
- maxStepImpulse: 0.35
+ contactDrag: 8.5,
+ maxStepImpulse: 0.65
 };
 
 function updateXRControllersAndLocomotion(xrFrame, dt) {
@@ -519,48 +509,43 @@ function updateXRControllersAndLocomotion(xrFrame, dt) {
   const pose = xrFrame.getPose(space, referenceSpace);
   if (!pose) continue;
 
-  // Playspace-local controller position (NOT offset by player.position!)
   const p = pose.transform.position;
   const o = pose.transform.orientation;
   const localPos = new THREE.Vector3(p.x, p.y, p.z);
   const rot = new THREE.Quaternion(o.x, o.y, o.z, o.w);
 
-  // World position of hand
   state.world.copy(localPos).add(player.position);
   state.hand.group.position.copy(state.world);
   state.hand.group.quaternion.copy(rot);
   state.hand.group.visible = true;
 
-  // Finger curl animation
   const btns = source.gamepad?.buttons || [];
-  const curl = Math.max(btns[0]?.value || 0, btns[1]?.value || 0);
-  for (const f of state.hand.fingers) f.rotation.x = -0.15 - curl * 1.1;
+  const trigger = btns[0]?.value || 0;
+  const grip = btns[1]?.value || 0;
+  for (const f of state.hand.fingers) f.rotation.x = -0.12 - trigger * 0.9 - grip * 0.25;
+  state.hand.thumb.rotation.z = (side === "left" ? -0.65 : 0.65) + trigger * 0.25;
 
-  // Shoulder anchored to head yaw
-  const shoulderOffset = new THREE.Vector3(side === "left" ? -0.22 : 0.22, -0.24, 0.04);
+  const shoulderOffset = new THREE.Vector3(side === "left" ? -0.24 : 0.24, -0.26, 0.02);
   shoulderOffset.applyQuaternion(headQuat);
   const shoulder = headWorld.clone().add(shoulderOffset);
   positionArm(state.arm, shoulder, state.world);
   state.arm.visible = true;
 
-  // Check surface contact
-  const surface = getHandSurface(state.world);
+  const gripHeld = grip > 0.5;
+  const surface = getHandSurface(state.world, localPos.y, gripHeld);
   const touching = surface !== null;
 
   if (state.ready) {
-   // Hand movement in playspace-local coordinates
    const localDelta = state.prevLocal.clone().sub(localPos);
    const speed = localDelta.length() / Math.max(dt, 0.005);
 
-   // Initial slap feedback (haptic pulse + sound)
    if (touching && !state.wasTouching) {
     playSlap(surface, Math.min(1, speed * 0.25));
     const actuator = source.gamepad?.hapticActuators?.[0];
-    if (actuator?.pulse) actuator.pulse(Math.min(0.8, 0.2 + speed * 0.15), 35);
+    if (actuator?.pulse) actuator.pulse(Math.min(0.85, 0.25 + speed * 0.16), 35);
    }
 
-   // Push off surface when hand is touching
-   if (touching && localDelta.lengthSq() > 0.000004) {
+   if (touching && localDelta.lengthSq() > 0.000002) {
     if (localDelta.length() > PHYSICS.maxStepImpulse) {
      localDelta.setLength(PHYSICS.maxStepImpulse);
     }
@@ -574,14 +559,11 @@ function updateXRControllersAndLocomotion(xrFrame, dt) {
   state.wasTouching = touching;
  }
 
- // Apply Gorilla push impulse
  if (totalPush.lengthSq() > 0) {
   const pushVel = totalPush.multiplyScalar(PHYSICS.pushGain / Math.max(dt, 0.006));
-  // Blend sharply toward hand push velocity so wall-bouncing & ground-slapping feel snappy
   velocity.lerp(pushVel, 0.72);
  }
 
- // Friction & gravity
  const drag = anyHandTouching ? PHYSICS.contactDrag : PHYSICS.airDrag;
  const damp = Math.exp(-drag * dt);
  velocity.x *= damp;
@@ -598,7 +580,7 @@ function updateXRControllersAndLocomotion(xrFrame, dt) {
  resolvePlayerCollisions(velocity);
 }
 
-/* -------------------- DESKTOP PREVIEW CONTROLS (WASD + MOUSE) -------------------- */
+/* -------------------- DESKTOP PREVIEW CONTROLS -------------------- */
 let desktopActive = false;
 const keys = {};
 let yaw = 0, pitch = 0;
@@ -670,7 +652,7 @@ async function checkVR() {
  if (supported) {
   enter.disabled = false;
   enter.textContent = "ENTER FOREST VR";
-  message.textContent = "Quest VR ready. Use your arms to run, climb trees, and wall-run.";
+  message.textContent = "Standing floor-push ready. Swing arms near the floor (or hold Grip to push).";
   debug.textContent = "immersive-vr supported.";
  } else {
   enter.textContent = "VR NOT SUPPORTED";
@@ -695,7 +677,7 @@ enter.onclick = async () => {
   referenceSpace = renderer.xr.getReferenceSpace();
 
   $("menu").style.display = "none";
-  hud.textContent = "VR ACTIVE · WAVE CONTROLLERS";
+  hud.textContent = "VR ACTIVE · PUSH OFF FLOOR";
 
   xrSession.addEventListener("inputsourceschange", () => {
    for (const s of ["left", "right"]) {
