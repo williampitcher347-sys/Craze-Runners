@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Blocky World P2P</title>
+  <title>Blocky World P2P — VR</title>
   <style>
     :root {
       --bg: #0b1220;
@@ -83,13 +83,15 @@
     <button id="vrBtn">Enter VR</button>
     <button id="regenBtn">New Seed</button>
     <button id="resetEditsBtn">Reset Edits</button>
+    <button id="toggleVrMenuBtn">VR Block Menu [X]</button>
   </div>
 
   <div id="help">
-    <strong>Gorilla Ground Push:</strong><br />
-    Click canvas to lock mouse · <strong>LMB/Q</strong> left hand push · <strong>RMB/E</strong> right hand push · <strong>Space</strong> hop · <strong>WASD</strong> steer.<br />
-    <strong>Blocks:</strong> <strong>1-5</strong> type · <strong>F</strong> place · <strong>R / Middle</strong> break.<br />
-    <strong>VR:</strong> Swing controllers near ground/blocks to push; triggers place/break.
+    <strong>VR Mode Focus:</strong><br />
+    <strong>X Button:</strong> Open/close 3D VR block swap menu (point &amp; trigger to pick).<br />
+    <strong>Hands:</strong> Ball hands are locked to VR controllers (with WebXR hand-joint fallback). Swing near ground/blocks to push.<br />
+    <strong>Triggers:</strong> Right = Place · Left = Break.<br />
+    <strong>Desktop Preview:</strong> Click canvas · LMB/RMB push · Q/E push · 1-5/F/R blocks.
   </div>
 
   <div id="hotbar"></div>
@@ -184,19 +186,104 @@
     scene.add(localHands.l, localHands.r);
 
     // VR controllers
-    const ctrlModelFactory = new XRControllerModelFactory();
+    const controllerModelFactory = new XRControllerModelFactory();
     const ctrlL = renderer.xr.getController(0);
     const ctrlR = renderer.xr.getController(1);
     const gripL = renderer.xr.getControllerGrip(0);
     const gripR = renderer.xr.getControllerGrip(1);
-    gripL.add(ctrlModelFactory.createControllerModel(gripL));
-    gripR.add(ctrlModelFactory.createControllerModel(gripR));
+    gripL.add(controllerModelFactory.createControllerModel(gripL));
+    gripR.add(controllerModelFactory.createControllerModel(gripR));
     rig.add(ctrlL, ctrlR, gripL, gripR);
+
+    // Explicit VR ball hands attached directly to controllers + pointer rays
+    const vrHandMatL = new THREE.MeshStandardMaterial({ color: 0x66d9ff, emissive: 0x38bdf8, emissiveIntensity: 0.9, roughness: 0.2 });
+    const vrHandMatR = new THREE.MeshStandardMaterial({ color: 0x6ee7b7, emissive: 0x10b981, emissiveIntensity: 0.9, roughness: 0.2 });
+    const vrHandBallL = new THREE.Mesh(new THREE.SphereGeometry(0.11, 16, 14), vrHandMatL);
+    const vrHandBallR = new THREE.Mesh(new THREE.SphereGeometry(0.11, 16, 14), vrHandMatR);
+    ctrlL.add(vrHandBallL);
+    ctrlR.add(vrHandBallR);
+
+    function makeLaserRay(colorHex) {
+      const pts = [new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 0, -5)];
+      const line = new THREE.Line(
+        new THREE.BufferGeometry().setFromPoints(pts),
+        new THREE.LineBasicMaterial({ color: colorHex })
+      );
+      const tip = new THREE.Mesh(new THREE.SphereGeometry(0.025, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+      tip.position.set(0, 0, -5);
+      line.add(tip);
+      return line;
+    }
+    const vrRayL = makeLaserRay(0x66d9ff);
+    const vrRayR = makeLaserRay(0x6ee7b7);
+    ctrlL.add(vrRayL);
+    ctrlR.add(vrRayR);
+
+    // Optional WebXR hand-tracking joints (if headset provides them)
+    const hand0 = renderer.xr.getHand(0);
+    const hand1 = renderer.xr.getHand(1);
+    rig.add(hand0, hand1);
+
+    // 3D World-Space VR Block Swap Menu (opens on controller X button)
+    let selectedBlock = "grass";
+    const vrMenuGroup = new THREE.Group();
+    vrMenuGroup.visible = false;
+    scene.add(vrMenuGroup);
+
+    const vrMenuBacking = new THREE.Mesh(
+      new THREE.BoxGeometry(1.45, 0.36, 0.04),
+      new THREE.MeshStandardMaterial({ color: 0x0b1324, roughness: 0.4, metalness: 0.3 })
+    );
+    vrMenuGroup.add(vrMenuBacking);
+
+    const vrMenuButtons = [];
+    BLOCK_KEYS.forEach((k, idx) => {
+      const cfg = BLOCKS[k];
+      const btn = new THREE.Mesh(
+        new THREE.BoxGeometry(0.24, 0.24, 0.08),
+        new THREE.MeshStandardMaterial({
+          color: cfg.color,
+          emissive: cfg.emissive || cfg.color,
+          emissiveIntensity: k === selectedBlock ? 0.9 : 0.2,
+          roughness: 0.3
+        })
+      );
+      btn.position.set((idx - 2) * 0.27, 0, 0.05);
+      btn.userData.blockKey = k;
+      vrMenuGroup.add(btn);
+      vrMenuButtons.push(btn);
+    });
+
+    function refreshVrMenuHighlights() {
+      for (const btn of vrMenuButtons) {
+        const k = btn.userData.blockKey;
+        const active = k === selectedBlock;
+        btn.scale.setScalar(active ? 1.18 : 1.0);
+        btn.material.emissiveIntensity = active ? 1.15 : 0.2;
+      }
+    }
+    refreshVrMenuHighlights();
+
+    let vrMenuOpen = false;
+    function setVrMenuOpen(open) {
+      vrMenuOpen = Boolean(open);
+      vrMenuGroup.visible = vrMenuOpen;
+      if (vrMenuOpen) {
+        const origin = new THREE.Vector3();
+        const dir = new THREE.Vector3(0, 0, -1);
+        camera.getWorldPosition(origin);
+        camera.getWorldDirection(dir);
+        vrMenuGroup.position.copy(origin).addScaledVector(dir, 1.35);
+        vrMenuGroup.position.y -= 0.08;
+        vrMenuGroup.lookAt(origin);
+        toast("VR Block Menu open — trigger a block to swap");
+      }
+    }
+    document.getElementById("toggleVrMenuBtn").onclick = () => setVrMenuOpen(!vrMenuOpen);
 
     // World Save State (Seed + Player Edits)
     let worldSeed = 1337;
     const edits = new Map(); // "x,y,z" -> type | null (null = broken)
-    let selectedBlock = "grass";
 
     function keyXYZ(x, y, z) { return `${x},${y},${z}`; }
 
@@ -561,18 +648,59 @@
 
     // VR controller push & triggers
     const prevCtrl = { l: null, r: null };
-    let prevTrigL = false, prevTrigR = false;
+    let prevTrigL = false, prevTrigR = false, prevXBtn = false;
+    const menuRaycaster = new THREE.Raycaster();
+
+    function trySelectBlockFromVRMenu(ctrl) {
+      if (!vrMenuOpen) return false;
+      const origin = new THREE.Vector3();
+      const dir = new THREE.Vector3(0, 0, -1);
+      ctrl.getWorldPosition(origin);
+      const q = new THREE.Quaternion();
+      ctrl.getWorldQuaternion(q);
+      dir.applyQuaternion(q).normalize();
+      menuRaycaster.set(origin, dir);
+      menuRaycaster.far = 4.0;
+      const hits = menuRaycaster.intersectObjects(vrMenuButtons, false);
+      if (hits.length > 0) {
+        selectedBlock = hits[0].object.userData.blockKey;
+        refreshVrMenuHighlights();
+        renderHotbar();
+        toast(`VR Block: ${BLOCKS[selectedBlock].name}`);
+        setVrMenuOpen(false);
+        return true;
+      }
+      return false;
+    }
+
     function pollXR(dt) {
+      // Keep ball hands visible & synced to controller/hand-tracking positions
+      const handJointL = hand0.joints?.["index-finger-metacarpal"] || hand0.joints?.["wrist"];
+      const handJointR = hand1.joints?.["index-finger-metacarpal"] || hand1.joints?.["wrist"];
+      if (handJointL) {
+        handJointL.getWorldPosition(vrHandBallL.position);
+        rig.worldToLocal(vrHandBallL.position);
+      } else {
+        vrHandBallL.position.set(0, 0, 0);
+      }
+      if (handJointR) {
+        handJointR.getWorldPosition(vrHandBallR.position);
+        rig.worldToLocal(vrHandBallR.position);
+      } else {
+        vrHandBallR.position.set(0, 0, 0);
+      }
+
       for (const [tag, ctrl, prevKey] of [["left", ctrlL, "l"], ["right", ctrlR, "r"]]) {
         const p = new THREE.Vector3();
         ctrl.getWorldPosition(p);
         if (prevCtrl[prevKey]) {
           const speed = p.distanceTo(prevCtrl[prevKey]) / Math.max(dt, 0.004);
-          if (speed > 2.3 && (grounded || coyote > 0)) {
+          const nearGround = grounded || coyote > 0 || p.y <= rig.position.y + 0.55;
+          if (speed > 2.0 && nearGround) {
             const dir = p.clone().sub(prevCtrl[prevKey]).negate().setY(0).normalize();
-            vel.x = THREE.MathUtils.clamp(vel.x + dir.x * 7.5, -14, 14);
-            vel.z = THREE.MathUtils.clamp(vel.z + dir.z * 7.5, -14, 14);
-            vel.y = Math.max(vel.y, 4.8);
+            vel.x = THREE.MathUtils.clamp(vel.x + dir.x * 8.2, -15, 15);
+            vel.z = THREE.MathUtils.clamp(vel.z + dir.z * 8.2, -15, 15);
+            vel.y = Math.max(vel.y, 5.2);
           }
         }
         prevCtrl[prevKey] = p;
@@ -580,9 +708,25 @@
       const s = renderer.xr.getSession();
       if (!s) return;
       for (const src of s.inputSources) {
-        const trig = Boolean(src.gamepad?.buttons?.[0]?.pressed);
-        if (src.handedness === "right") { if (trig && !prevTrigR) placeBlock(); prevTrigR = trig; }
-        if (src.handedness === "left")  { if (trig && !prevTrigL) breakBlock();  prevTrigL = trig; }
+        const btns = src.gamepad?.buttons || [];
+        const trig = Boolean(btns[0]?.pressed);
+        if (src.handedness === "left") {
+          // X button on Quest/VR left controller is typically index 4 (fallback 3)
+          const xPressed = Boolean(btns[4]?.pressed || btns[3]?.pressed);
+          if (xPressed && !prevXBtn) setVrMenuOpen(!vrMenuOpen);
+          prevXBtn = xPressed;
+
+          if (trig && !prevTrigL) {
+            if (!trySelectBlockFromVRMenu(ctrlL)) breakBlock();
+          }
+          prevTrigL = trig;
+        }
+        if (src.handedness === "right") {
+          if (trig && !prevTrigR) {
+            if (!trySelectBlockFromVRMenu(ctrlR)) placeBlock();
+          }
+          prevTrigR = trig;
+        }
       }
     }
 
@@ -597,6 +741,12 @@
     renderer.setAnimationLoop((_t, frame) => {
       const dt = Math.min(clock.getDelta(), 0.035);
       const isXR = Boolean(renderer.xr.isPresenting && frame);
+      vrHandBallL.visible = isXR;
+      vrHandBallR.visible = isXR;
+      vrRayL.visible = isXR;
+      vrRayR.visible = isXR;
+      localHands.l.visible = !isXR;
+      localHands.r.visible = !isXR;
       if (isXR) pollXR(dt);
 
       if (!isXR) {
