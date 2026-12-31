@@ -3,100 +3,36 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Blocky World P2P — VR</title>
+  <title>Blocky World VR — P2P Head &amp; Arms</title>
   <style>
-    :root {
-      --bg: #0b1220;
-      --panel: rgba(10, 18, 34, 0.82);
-      --border: rgba(175, 205, 255, 0.24);
-      --text: #f3f7ff;
-      --muted: #9eb0cf;
-      --accent: #6ee7b7;
-    }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
       width: 100%; height: 100%; overflow: hidden;
-      background: var(--bg); color: var(--text);
-      font-family: "Inter", system-ui, -apple-system, sans-serif;
-      user-select: none;
+      background: #0b1322; color: #eef4ff;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
     }
-    canvas { display: block; width: 100%; height: 100%; touch-action: none; }
-
     #hud {
       position: fixed; top: 12px; left: 12px; z-index: 20;
-      display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
-      background: var(--panel); backdrop-filter: blur(10px);
-      border: 1px solid var(--border); border-radius: 12px; padding: 8px 12px;
-      font-size: 12px;
+      display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+      background: rgba(10, 18, 34, 0.86); border: 1px solid rgba(158, 194, 255, 0.28);
+      border-radius: 12px; padding: 8px 12px; font-size: 12px;
     }
-    .pill {
-      padding: 3px 8px; border-radius: 999px; font-weight: 700; font-size: 11px;
-      background: rgba(110, 231, 183, 0.14); color: var(--accent);
-      border: 1px solid rgba(110, 231, 183, 0.35);
+    button, input {
+      border-radius: 8px; border: 1px solid rgba(158, 194, 255, 0.3);
+      background: rgba(255,255,255,0.08); color: #fff; padding: 6px 10px; font-size: 12px;
     }
-    button {
-      appearance: none; border: 1px solid var(--border);
-      background: rgba(255, 255, 255, 0.08); color: var(--text);
-      border-radius: 8px; padding: 5px 9px; font-size: 11px; font-weight: 700; cursor: pointer;
-    }
-    button:hover { background: rgba(255, 255, 255, 0.18); }
-    button.active { background: rgba(110, 231, 183, 0.25); border-color: var(--accent); }
-
-    #hotbar {
-      position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); z-index: 20;
-      display: flex; gap: 6px; padding: 7px 10px; border-radius: 12px;
-      background: var(--panel); backdrop-filter: blur(10px); border: 1px solid var(--border);
-    }
-    .slot { display: flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 8px; }
-    .swatch { width: 12px; height: 12px; border-radius: 3px; border: 1px solid rgba(255,255,255,0.45); }
-
-    #crosshair {
-      position: fixed; left: 50%; top: 50%; width: 10px; height: 10px;
-      margin: -5px 0 0 -5px; border-radius: 50%;
-      border: 2px solid rgba(255,255,255,0.9); pointer-events: none; z-index: 15;
-    }
-
+    button { cursor: pointer; font-weight: 700; }
+    button.primary { background: #6ea8ff; color: #061022; border-color: transparent; }
+    button.active { background: rgba(110, 231, 183, 0.25); border-color: #6ee7b7; }
+    #status { color: #9ec5ff; font-variant-numeric: tabular-nums; }
     #toast {
-      position: fixed; bottom: 68px; left: 50%; transform: translateX(-50%); z-index: 30;
-      background: rgba(8, 14, 26, 0.94); border: 1px solid var(--border);
-      padding: 8px 14px; border-radius: 999px; font-size: 12px;
-      opacity: 0; pointer-events: none; transition: opacity 0.18s ease;
+      position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
+      background: rgba(8, 15, 28, 0.94); border: 1px solid rgba(158, 194, 255, 0.35);
+      padding: 8px 16px; border-radius: 999px; font-size: 12px; opacity: 0;
+      transition: opacity 0.2s ease; pointer-events: none; z-index: 40;
     }
     #toast.show { opacity: 1; }
-
-    #help {
-      position: fixed; right: 12px; top: 12px; z-index: 20;
-      background: var(--panel); backdrop-filter: blur(10px);
-      border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px;
-      font-size: 11px; line-height: 1.5; color: var(--muted); max-width: 250px;
-    }
-    #help strong { color: var(--text); }
   </style>
-</head>
-<body>
-  <div id="crosshair"></div>
-
-  <div id="hud">
-    <strong>BLOCKY WORLD</strong>
-    <span class="pill" id="peerPill">P2P: LOCAL</span>
-    <span id="statsText">FPS -- · Chunks 0 · Edits 0</span>
-    <button id="vrBtn">Enter VR</button>
-    <button id="regenBtn">New Seed</button>
-    <button id="resetEditsBtn">Reset Edits</button>
-    <button id="toggleVrMenuBtn">VR Block Menu [X]</button>
-  </div>
-
-  <div id="help">
-    <strong>VR Mode Focus:</strong><br />
-    <strong>X Button:</strong> Open/close 3D VR block swap menu (point &amp; trigger to pick).<br />
-    <strong>Hands:</strong> Ball hands are locked to VR controllers (with WebXR hand-joint fallback). Swing near ground/blocks to push.<br />
-    <strong>Triggers:</strong> Right = Place · Left = Break.<br />
-    <strong>Desktop Preview:</strong> Click canvas · LMB/RMB push · Q/E push · 1-5/F/R blocks.
-  </div>
-
-  <div id="hotbar"></div>
-  <div id="toast"></div>
-
   <script type="importmap">
     {
       "imports": {
@@ -106,24 +42,33 @@
     }
   </script>
   <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"></script>
+</head>
+<body>
+  <div id="hud">
+    <strong>BLOCKY VR P2P</strong>
+    <span id="status">Slots: 1 · Block: grass · Auto-Save ON</span>
+    <input id="roomInput" type="text" value="GLOBAL" maxlength="16" style="width:92px;" placeholder="Room" />
+    <button id="connectBtn">Join P2P</button>
+    <button id="blockMenuBtn">Blocks [X]</button>
+    <button id="saveBtn">Save Now</button>
+    <button id="resetBtn">Reset World</button>
+    <button id="vrBtn" class="primary">Enter VR</button>
+  </div>
+  <div id="toast"></div>
 
   <script type="module">
     import * as THREE from "three";
     import { XRControllerModelFactory } from "three/addons/webxr/XRControllerModelFactory.js";
 
-    const BLOCK_SIZE = 1.0;
-    const CHUNK_SIZE = 12;
-    const VIEW_CHUNKS = 2;
-    const STORAGE_KEY = "blocky_world_p2p_v1";
-
-    const BLOCKS = {
-      grass: { name: "Grass", color: 0x4aa84d, roughness: 0.9 },
-      dirt:  { name: "Dirt",  color: 0x7a5230, roughness: 0.95 },
-      stone: { name: "Stone", color: 0x77808c, roughness: 0.88 },
-      wood:  { name: "Wood",  color: 0x9e6738, roughness: 0.78 },
-      glow:  { name: "Glow",  color: 0x6ee7b7, emissive: 0x10b981, roughness: 0.25 }
-    };
-    const BLOCK_KEYS = Object.keys(BLOCKS);
+    const BLOCK_TYPES = [
+      { id: "grass", label: "Grass", color: 0x45a84e },
+      { id: "dirt",  label: "Dirt",  color: 0x7c5333 },
+      { id: "stone", label: "Stone", color: 0x7c8591 },
+      { id: "wood",  label: "Wood",  color: 0x9e6b3b },
+      { id: "glass", label: "Glass", color: 0x8be9fd }
+    ];
+    const BLOCK_MAP = Object.fromEntries(BLOCK_TYPES.map(b => [b.id, b]));
+    let selectedBlock = "grass";
 
     const toastEl = document.getElementById("toast");
     let toastTimer = null;
@@ -131,18 +76,20 @@
       toastEl.textContent = msg;
       toastEl.classList.add("show");
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => toastEl.classList.remove("show"), 1900);
+      toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2000);
     }
 
-    // Scene & Renderer
+    // Scene & VR Renderer (strictly VR-focused)
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x7cc4fa);
-    scene.fog = new THREE.FogExp2(0x7cc4fa, 0.016);
+    scene.fog = new THREE.FogExp2(0x8fd0fc, 0.012);
 
-    const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.08, 160);
-    const rig = new THREE.Group();
-    rig.add(camera);
-    scene.add(rig);
+    const camera = new THREE.PerspectiveCamera(78, window.innerWidth / window.innerHeight, 0.08, 180);
+    const playerRig = new THREE.Group();
+    const viewOffset = new THREE.Group();
+    playerRig.add(viewOffset);
+    viewOffset.add(camera);
+    scene.add(playerRig);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
     renderer.setSize(window.innerWidth, window.innerHeight);
@@ -151,41 +98,24 @@
     renderer.xr.enabled = true;
     document.body.appendChild(renderer.domElement);
 
-    scene.add(new THREE.HemisphereLight(0xeef8ff, 0x3f5e3b, 1.1));
-    const sun = new THREE.DirectionalLight(0xfff4d6, 1.35);
-    sun.position.set(28, 46, 22);
+    scene.add(new THREE.HemisphereLight(0xf0f8ff, 0x3b6640, 1.15));
+    const sun = new THREE.DirectionalLight(0xfff4d6, 1.3);
+    sun.position.set(28, 42, 22);
     sun.castShadow = true;
-    sun.shadow.mapSize.set(1024, 1024);
     scene.add(sun);
 
-    // Ball-with-a-ball-head avatar (visible in VR/mirrors or remote peers)
-    function makeBallAvatar(hex = 0x66d9ff) {
-      const g = new THREE.Group();
-      const mat = new THREE.MeshStandardMaterial({ color: hex, emissive: hex, emissiveIntensity: 0.45, roughness: 0.25 });
-      const body = new THREE.Mesh(new THREE.SphereGeometry(0.32, 18, 14), mat);
-      body.position.y = 0.34;
-      const head = new THREE.Mesh(new THREE.SphereGeometry(0.25, 18, 14), mat);
-      head.position.y = 0.84;
-      const eyeMat = new THREE.MeshBasicMaterial({ color: 0x0b1220 });
-      const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 8), eyeMat);
-      const eyeR = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 8), eyeMat);
-      eyeL.position.set(-0.08, 0.87, -0.23);
-      eyeR.position.set( 0.08, 0.87, -0.23);
-      const handL = new THREE.Mesh(new THREE.SphereGeometry(0.12, 14, 12), mat);
-      const handR = new THREE.Mesh(new THREE.SphereGeometry(0.12, 14, 12), mat);
-      handL.position.set(-0.36, 0.36, -0.25);
-      handR.position.set( 0.36, 0.36, -0.25);
-      g.add(body, head, eyeL, eyeR, handL, handR);
-      return { group: g, handL, handR, mat };
-    }
+    // Player avatar: ONLY head ball + arms (NO body)
+    const headMat = new THREE.MeshStandardMaterial({ color: 0x66d9ff, emissive: 0x1d4ed8, emissiveIntensity: 0.45, roughness: 0.25 });
+    const armMat  = new THREE.MeshStandardMaterial({ color: 0xffd166, emissive: 0xb45309, emissiveIntensity: 0.35, roughness: 0.3 });
+    const headBall = new THREE.Mesh(new THREE.SphereGeometry(0.24, 18, 16), headMat);
+    headBall.position.set(0, 0.65, 0);
+    playerRig.add(headBall);
 
-    const localHands = {
-      l: new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 12), new THREE.MeshStandardMaterial({ color: 0x66d9ff, emissive: 0x38bdf8, emissiveIntensity: 0.7 })),
-      r: new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 12), new THREE.MeshStandardMaterial({ color: 0x66d9ff, emissive: 0x38bdf8, emissiveIntensity: 0.7 }))
-    };
-    scene.add(localHands.l, localHands.r);
+    const handBallL = new THREE.Mesh(new THREE.SphereGeometry(0.095, 16, 14), armMat);
+    const handBallR = new THREE.Mesh(new THREE.SphereGeometry(0.095, 16, 14), armMat);
+    scene.add(handBallL, handBallR);
 
-    // VR controllers
+    // VR Controllers + rays
     const controllerModelFactory = new XRControllerModelFactory();
     const ctrlL = renderer.xr.getController(0);
     const ctrlR = renderer.xr.getController(1);
@@ -193,80 +123,55 @@
     const gripR = renderer.xr.getControllerGrip(1);
     gripL.add(controllerModelFactory.createControllerModel(gripL));
     gripR.add(controllerModelFactory.createControllerModel(gripR));
-    rig.add(ctrlL, ctrlR, gripL, gripR);
+    viewOffset.add(ctrlL, ctrlR, gripL, gripR);
 
-    // Explicit VR ball hands attached directly to controllers + pointer rays
-    const vrHandMatL = new THREE.MeshStandardMaterial({ color: 0x66d9ff, emissive: 0x38bdf8, emissiveIntensity: 0.9, roughness: 0.2 });
-    const vrHandMatR = new THREE.MeshStandardMaterial({ color: 0x6ee7b7, emissive: 0x10b981, emissiveIntensity: 0.9, roughness: 0.2 });
-    const vrHandBallL = new THREE.Mesh(new THREE.SphereGeometry(0.11, 16, 14), vrHandMatL);
-    const vrHandBallR = new THREE.Mesh(new THREE.SphereGeometry(0.11, 16, 14), vrHandMatR);
-    ctrlL.add(vrHandBallL);
-    ctrlR.add(vrHandBallR);
-
-    function makeLaserRay(colorHex) {
+    function makeRay() {
       const pts = [new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 0, -5)];
-      const line = new THREE.Line(
+      return new THREE.Line(
         new THREE.BufferGeometry().setFromPoints(pts),
-        new THREE.LineBasicMaterial({ color: colorHex })
+        new THREE.LineBasicMaterial({ color: 0xffffff })
       );
-      const tip = new THREE.Mesh(new THREE.SphereGeometry(0.025, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffffff }));
-      tip.position.set(0, 0, -5);
-      line.add(tip);
-      return line;
     }
-    const vrRayL = makeLaserRay(0x66d9ff);
-    const vrRayR = makeLaserRay(0x6ee7b7);
-    ctrlL.add(vrRayL);
-    ctrlR.add(vrRayR);
+    const rayL = makeRay();
+    const rayR = makeRay();
+    ctrlL.add(rayL);
+    ctrlR.add(rayR);
 
-    // Optional WebXR hand-tracking joints (if headset provides them)
-    const hand0 = renderer.xr.getHand(0);
-    const hand1 = renderer.xr.getHand(1);
-    rig.add(hand0, hand1);
-
-    // 3D World-Space VR Block Swap Menu (opens on controller X button)
-    let selectedBlock = "grass";
+    // VR 3D Block Swap Menu (opens on left controller X button)
     const vrMenuGroup = new THREE.Group();
     vrMenuGroup.visible = false;
     scene.add(vrMenuGroup);
-
-    const vrMenuBacking = new THREE.Mesh(
-      new THREE.BoxGeometry(1.45, 0.36, 0.04),
-      new THREE.MeshStandardMaterial({ color: 0x0b1324, roughness: 0.4, metalness: 0.3 })
-    );
-    vrMenuGroup.add(vrMenuBacking);
-
     const vrMenuButtons = [];
-    BLOCK_KEYS.forEach((k, idx) => {
-      const cfg = BLOCKS[k];
-      const btn = new THREE.Mesh(
-        new THREE.BoxGeometry(0.24, 0.24, 0.08),
-        new THREE.MeshStandardMaterial({
-          color: cfg.color,
-          emissive: cfg.emissive || cfg.color,
-          emissiveIntensity: k === selectedBlock ? 0.9 : 0.2,
-          roughness: 0.3
-        })
+
+    function makeLabelTex(text, hex) {
+      const c = document.createElement("canvas");
+      c.width = 256; c.height = 96;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = "#0e1a30"; ctx.fillRect(0, 0, 256, 96);
+      ctx.strokeStyle = hex; ctx.lineWidth = 6; ctx.strokeRect(4, 4, 248, 88);
+      ctx.fillStyle = "#ffffff"; ctx.font = "bold 34px sans-serif";
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(text, 128, 48);
+      const t = new THREE.CanvasTexture(c);
+      t.colorSpace = THREE.SRGBColorSpace;
+      return t;
+    }
+
+    BLOCK_TYPES.forEach((b, i) => {
+      const hex = "#" + b.color.toString(16).padStart(6, "0");
+      const mesh = new THREE.Mesh(
+        new THREE.BoxGeometry(0.32, 0.14, 0.04),
+        new THREE.MeshBasicMaterial({ map: makeLabelTex(b.label, hex) })
       );
-      btn.position.set((idx - 2) * 0.27, 0, 0.05);
-      btn.userData.blockKey = k;
-      vrMenuGroup.add(btn);
-      vrMenuButtons.push(btn);
+      mesh.position.set((i - 2) * 0.36, 0, 0);
+      mesh.userData.blockId = b.id;
+      vrMenuGroup.add(mesh);
+      vrMenuButtons.push(mesh);
     });
 
-    function refreshVrMenuHighlights() {
-      for (const btn of vrMenuButtons) {
-        const k = btn.userData.blockKey;
-        const active = k === selectedBlock;
-        btn.scale.setScalar(active ? 1.18 : 1.0);
-        btn.material.emissiveIntensity = active ? 1.15 : 0.2;
-      }
-    }
-    refreshVrMenuHighlights();
-
     let vrMenuOpen = false;
-    function setVrMenuOpen(open) {
-      vrMenuOpen = Boolean(open);
+    function toggleVrMenu(force) {
+      vrMenuOpen = typeof force === "boolean" ? force : !vrMenuOpen;
       vrMenuGroup.visible = vrMenuOpen;
       if (vrMenuOpen) {
         const origin = new THREE.Vector3();
@@ -274,553 +179,380 @@
         camera.getWorldPosition(origin);
         camera.getWorldDirection(dir);
         vrMenuGroup.position.copy(origin).addScaledVector(dir, 1.35);
-        vrMenuGroup.position.y -= 0.08;
         vrMenuGroup.lookAt(origin);
-        toast("VR Block Menu open — trigger a block to swap");
+        toast("VR Block Menu opened");
       }
     }
-    document.getElementById("toggleVrMenuBtn").onclick = () => setVrMenuOpen(!vrMenuOpen);
 
-    // World Save State (Seed + Player Edits)
-    let worldSeed = 1337;
-    const edits = new Map(); // "x,y,z" -> type | null (null = broken)
+    // Procedural chunked blocky world + auto save/load
+    const WORLD_SIZE = 24;
+    const blockGeo = new THREE.BoxGeometry(1, 1, 1);
+    const blockMeshes = new Map(); // "x,y,z" -> { mesh, type }
+    const worldGroup = new THREE.Group();
+    scene.add(worldGroup);
 
-    function keyXYZ(x, y, z) { return `${x},${y},${z}`; }
+    const STORAGE_KEY = "blocky_vr_p2p_world_v1";
 
-    function saveWorld() {
+    function keyOf(x, y, z) { return `${x},${y},${z}`; }
+
+    function setBlock(x, y, z, typeId, emit = true) {
+      x = Math.round(x); y = Math.round(y); z = Math.round(z);
+      const k = keyOf(x, y, z);
+      const existing = blockMeshes.get(k);
+      if (existing) {
+        worldGroup.remove(existing.mesh);
+        blockMeshes.delete(k);
+      }
+      if (typeId) {
+        const def = BLOCK_MAP[typeId] || BLOCK_MAP.grass;
+        const mat = new THREE.MeshStandardMaterial({
+          color: def.color,
+          transparent: typeId === "glass",
+          opacity: typeId === "glass" ? 0.55 : 1,
+          roughness: 0.8
+        });
+        const mesh = new THREE.Mesh(blockGeo, mat);
+        mesh.position.set(x, y, z);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        mesh.userData.coord = [x, y, z];
+        worldGroup.add(mesh);
+        blockMeshes.set(k, { mesh, type: typeId });
+      }
+      if (emit) {
+        saveWorldLocal();
+        broadcast({ type: "block", x, y, z, blockType: typeId || null });
+      }
+    }
+
+    function generateTerrain() {
+      for (let x = -WORLD_SIZE / 2; x < WORLD_SIZE / 2; x++) {
+        for (let z = -WORLD_SIZE / 2; z < WORLD_SIZE / 2; z++) {
+          const h = Math.round(Math.sin(x * 0.22) * 1.5 + Math.cos(z * 0.22) * 1.5);
+          setBlock(x, h, z, "grass", false);
+          setBlock(x, h - 1, z, "dirt", false);
+          setBlock(x, h - 2, z, "stone", false);
+        }
+      }
+    }
+
+    function saveWorldLocal() {
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify({
-          seed: worldSeed,
-          edits: Array.from(edits.entries())
-        }));
+        const entries = [];
+        for (const [k, v] of blockMeshes.entries()) {
+          const [x, y, z] = k.split(",").map(Number);
+          entries.push([x, y, z, v.type]);
+        }
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
       } catch {}
     }
 
-    function loadWorld() {
+    function loadWorldLocal() {
       try {
-        const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
-        if (raw && typeof raw.seed === "number") {
-          worldSeed = raw.seed;
-          edits.clear();
-          if (Array.isArray(raw.edits)) {
-            for (const [k, v] of raw.edits) edits.set(k, v);
-          }
-        }
-      } catch {}
-    }
-    loadWorld();
-
-    // Deterministic terrain height
-    function hash2(x, z, seed) {
-      let n = Math.imul(x, 374761393) + Math.imul(z, 668265263) + Math.imul(seed, 1442695041);
-      n = (n ^ (n >>> 13)) >>> 0;
-      n = Math.imul(n, 1274126177) >>> 0;
-      return ((n ^ (n >>> 16)) >>> 0) / 4294967295;
-    }
-
-    function terrainHeight(x, z) {
-      const h1 = Math.sin(x * 0.08 + worldSeed * 0.01) * Math.cos(z * 0.08 - worldSeed * 0.01) * 3.2;
-      const h2 = Math.sin((x + z) * 0.16) * 1.1;
-      const n = (hash2(Math.floor(x / 3), Math.floor(z / 3), worldSeed) - 0.5) * 1.4;
-      return Math.round(h1 + h2 + n);
-    }
-
-    function getBlockAt(x, y, z) {
-      const k = keyXYZ(x, y, z);
-      if (edits.has(k)) return edits.get(k);
-      const h = terrainHeight(x, z);
-      if (y === h) return "grass";
-      if (y < h && y >= h - 2) return "dirt";
-      if (y < h - 2 && y >= h - 4) return "stone";
-      return null;
-    }
-
-    // Chunk Mesh Pool
-    const blockGeo = new THREE.BoxGeometry(BLOCK_SIZE, BLOCK_SIZE, BLOCK_SIZE);
-    const blockMats = {};
-    for (const k of BLOCK_KEYS) {
-      const b = BLOCKS[k];
-      blockMats[k] = new THREE.MeshStandardMaterial({
-        color: b.color,
-        emissive: b.emissive || 0x000000,
-        emissiveIntensity: k === "glow" ? 0.75 : 0.08,
-        roughness: b.roughness
-      });
-    }
-
-    const chunks = new Map(); // "cx,cz" -> { group, meshes }
-    const allBlockMeshes = [];
-
-    function rebuildChunk(cx, cz) {
-      const ck = `${cx},${cz}`;
-      if (chunks.has(ck)) {
-        const old = chunks.get(ck);
-        scene.remove(old.group);
-        for (const m of old.meshes) {
-          const i = allBlockMeshes.indexOf(m);
-          if (i >= 0) allBlockMeshes.splice(i, 1);
-        }
-        chunks.delete(ck);
-      }
-
-      const group = new THREE.Group();
-      const meshes = [];
-      const x0 = cx * CHUNK_SIZE;
-      const z0 = cz * CHUNK_SIZE;
-
-      for (let x = x0; x < x0 + CHUNK_SIZE; x++) {
-        for (let z = z0; z < z0 + CHUNK_SIZE; z++) {
-          const h = terrainHeight(x, z);
-          const minY = h - 3;
-          const maxY = h + 4;
-          for (let y = minY; y <= maxY; y++) {
-            const type = getBlockAt(x, y, z);
-            if (!type) continue;
-            // Cull interior blocks
-            const exposed =
-              !getBlockAt(x + 1, y, z) || !getBlockAt(x - 1, y, z) ||
-              !getBlockAt(x, y + 1, z) || !getBlockAt(x, y - 1, z) ||
-              !getBlockAt(x, y, z + 1) || !getBlockAt(x, y, z - 1);
-            if (!exposed) continue;
-
-            const m = new THREE.Mesh(blockGeo, blockMats[type]);
-            m.position.set(x, y, z);
-            m.castShadow = true;
-            m.receiveShadow = true;
-            m.userData.xyz = [x, y, z];
-            group.add(m);
-            meshes.push(m);
-            allBlockMeshes.push(m);
-          }
-        }
-      }
-
-      scene.add(group);
-      chunks.set(ck, { group, meshes });
-    }
-
-    function updateChunksAroundPlayer() {
-      const pcx = Math.floor(rig.position.x / CHUNK_SIZE);
-      const pcz = Math.floor(rig.position.z / CHUNK_SIZE);
-      const needed = new Set();
-
-      for (let dz = -VIEW_CHUNKS; dz <= VIEW_CHUNKS; dz++) {
-        for (let dx = -VIEW_CHUNKS; dx <= VIEW_CHUNKS; dx++) {
-          const cx = pcx + dx, cz = pcz + dz;
-          const ck = `${cx},${cz}`;
-          needed.add(ck);
-          if (!chunks.has(ck)) rebuildChunk(cx, cz);
-        }
-      }
-
-      for (const [ck, ch] of chunks.entries()) {
-        if (!needed.has(ck)) {
-          scene.remove(ch.group);
-          for (const m of ch.meshes) {
-            const i = allBlockMeshes.indexOf(m);
-            if (i >= 0) allBlockMeshes.splice(i, 1);
-          }
-          chunks.delete(ck);
-        }
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return false;
+        const entries = JSON.parse(raw);
+        if (!Array.isArray(entries) || entries.length === 0) return false;
+        for (const [x, y, z, typeId] of entries) setBlock(x, y, z, typeId, false);
+        return true;
+      } catch {
+        return false;
       }
     }
 
-    function rebuildChunksForXYZ(x, y, z) {
-      const cx = Math.floor(x / CHUNK_SIZE);
-      const cz = Math.floor(z / CHUNK_SIZE);
-      for (let dz = -1; dz <= 1; dz++) {
-        for (let dx = -1; dx <= 1; dx++) {
-          const key = `${cx + dx},${cz + dz}`;
-          if (chunks.has(key)) rebuildChunk(cx + dx, cz + dz);
-        }
-      }
-    }
+    if (!loadWorldLocal()) generateTerrain();
+    playerRig.position.set(0, 3.2, 4);
 
-    // Hotbar
-    const hotbar = document.getElementById("hotbar");
-    function renderHotbar() {
-      hotbar.innerHTML = "";
-      BLOCK_KEYS.forEach((k, i) => {
-        const btn = document.createElement("button");
-        btn.className = "slot" + (selectedBlock === k ? " active" : "");
-        const hex = "#" + BLOCKS[k].color.toString(16).padStart(6, "0");
-        btn.innerHTML = `<span class="swatch" style="background:${hex}"></span><span>${i + 1}. ${BLOCKS[k].name}</span>`;
-        btn.onclick = () => { selectedBlock = k; renderHotbar(); };
-        hotbar.appendChild(btn);
-      });
-    }
-    renderHotbar();
-
-    // Raycast ghost block
-    const ghost = new THREE.Mesh(
-      blockGeo,
-      new THREE.MeshBasicMaterial({ color: 0xffffff, wireframe: true, transparent: true, opacity: 0.7 })
-    );
-    ghost.visible = false;
-    scene.add(ghost);
-
+    // Block raycast break/place (triggers in VR or clicks in preview)
     const raycaster = new THREE.Raycaster();
-    function raycastBlock() {
-      const origin = new THREE.Vector3();
-      const dir = new THREE.Vector3(0, 0, -1);
-      if (renderer.xr.isPresenting) {
-        camera.getWorldPosition(origin);
-        camera.getWorldDirection(dir);
-      } else {
-        origin.copy(rig.position).add(new THREE.Vector3(0, 0.84, 0));
-        dir.set(-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch)).normalize();
-      }
-      raycaster.set(origin, dir);
-      raycaster.far = 7.5;
-      const hits = raycaster.intersectObjects(allBlockMeshes, false);
-      if (!hits.length) return null;
-      const hit = hits[0];
-      const [x, y, z] = hit.object.userData.xyz;
-      const n = hit.face ? hit.face.normal : new THREE.Vector3(0, 1, 0);
-      return {
-        hitXYZ: [x, y, z],
-        placeXYZ: [Math.round(x + n.x), Math.round(y + n.y), Math.round(z + n.z)]
-      };
-    }
-
-    function setBlockEdit(x, y, z, typeOrNull, fromPeer = false) {
-      edits.set(keyXYZ(x, y, z), typeOrNull);
-      saveWorld();
-      rebuildChunksForXYZ(x, y, z);
-      if (!fromPeer) broadcast({ type: "edit", x, y, z, block: typeOrNull });
-    }
-
-    function placeBlock() {
-      const res = raycastBlock();
-      if (!res) return;
-      const [px, py, pz] = res.placeXYZ;
-      if (Math.hypot(px - rig.position.x, pz - rig.position.z) < 0.65 && py >= rig.position.y - 0.2 && py <= rig.position.y + 1.2) return;
-      setBlockEdit(px, py, pz, selectedBlock);
-      toast(`Placed ${BLOCKS[selectedBlock].name}`);
-    }
-
-    function breakBlock() {
-      const res = raycastBlock();
-      if (!res) return;
-      const [bx, by, bz] = res.hitXYZ;
-      setBlockEdit(bx, by, bz, null);
-      toast("Broke block");
-    }
-
-    // P2P Mesh (BroadcastChannel + optional PeerJS)
-    const peerId = "bw-" + Math.random().toString(36).slice(2, 8);
-    const remotes = new Map();
-    const channel = typeof BroadcastChannel === "function" ? new BroadcastChannel("blocky_world_p2p_global") : null;
-    const peerPill = document.getElementById("peerPill");
-
-    function ensureRemote(id) {
-      if (remotes.has(id)) return remotes.get(id);
-      const av = makeBallAvatar(0xffd166);
-      scene.add(av.group);
-      const entry = { ...av, last: performance.now() };
-      remotes.set(id, entry);
-      return entry;
-    }
-
-    function handleNetMsg(msg) {
-      if (!msg || msg.id === peerId) return;
-      if (msg.type === "pose") {
-        const r = ensureRemote(msg.id);
-        r.group.position.lerp(new THREE.Vector3(msg.x, msg.y, msg.z), 0.35);
-        r.group.rotation.y = msg.yaw;
-        r.last = performance.now();
-      } else if (msg.type === "edit") {
-        setBlockEdit(msg.x, msg.y, msg.z, msg.block, true);
-      } else if (msg.type === "sync" && Array.isArray(msg.edits)) {
-        for (const [k, v] of msg.edits) edits.set(k, v);
-        saveWorld();
-        chunks.clear();
-        updateChunksAroundPlayer();
-      }
-    }
-
-    function broadcast(msg) {
-      const payload = { ...msg, id: peerId };
-      if (channel) {
-        try { channel.postMessage(payload); } catch {}
-      }
-    }
-
-    if (channel) {
-      channel.onmessage = (e) => handleNetMsg(e.data);
-      channel.postMessage({ type: "sync", id: peerId, edits: Array.from(edits.entries()) });
-      peerPill.textContent = "P2P: MESH READY";
-    }
-
-    // Gorilla Ground-Push Physics
-    const vel = new THREE.Vector3();
-    let yaw = 0, pitch = 0, grounded = false, coyote = 0, slapL = 0, slapR = 0;
-    const keys = {};
-
-    function computeGroundY(x, z, curY) {
-      const gx = Math.round(x), gz = Math.round(z);
-      let best = -999;
-      for (let y = Math.floor(curY) + 1; y >= Math.floor(curY) - 4; y--) {
-        if (getBlockAt(gx, y, gz)) {
-          best = y + 0.5;
-          break;
-        }
-      }
-      return best === -999 ? terrainHeight(gx, gz) + 0.5 : best;
-    }
-
-    function gorillaPush(side) {
-      if (side === "left") slapL = 0.2; else slapR = 0.2;
-      const fwd = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
-      const rgt = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
-      const dir = fwd.addScaledVector(rgt, side === "left" ? -0.22 : 0.22).normalize();
-      if (grounded || coyote > 0) {
-        vel.x = THREE.MathUtils.clamp(vel.x + dir.x * 6.5, -14, 14);
-        vel.z = THREE.MathUtils.clamp(vel.z + dir.z * 6.5, -14, 14);
-        vel.y = Math.max(vel.y, 5.2);
-        grounded = false;
-        coyote = 0;
-      } else {
-        vel.x += dir.x * 1.2;
-        vel.z += dir.z * 1.2;
-      }
-    }
-
-    window.addEventListener("keydown", (e) => {
-      keys[e.code] = true;
-      if (e.code.startsWith("Digit")) {
-        const idx = Number(e.code.replace("Digit", "")) - 1;
-        if (idx >= 0 && idx < BLOCK_KEYS.length) { selectedBlock = BLOCK_KEYS[idx]; renderHotbar(); }
-      }
-      if (e.code === "KeyQ") gorillaPush("left");
-      if (e.code === "KeyE") gorillaPush("right");
-      if (e.code === "KeyF") placeBlock();
-      if (e.code === "KeyR") breakBlock();
-      if (e.code === "Space" && (grounded || coyote > 0)) { vel.y = 7.2; grounded = false; coyote = 0; }
-    });
-    window.addEventListener("keyup", (e) => { keys[e.code] = false; });
-
-    renderer.domElement.addEventListener("click", () => {
-      if (!renderer.xr.isPresenting && document.pointerLockElement !== renderer.domElement) {
-        renderer.domElement.requestPointerLock?.();
-      }
-    });
-    window.addEventListener("mousemove", (e) => {
-      if (document.pointerLockElement === renderer.domElement && !renderer.xr.isPresenting) {
-        yaw -= e.movementX * 0.0023;
-        pitch = THREE.MathUtils.clamp(pitch - e.movementY * 0.0021, -1.4, 1.4);
-      }
-    });
-    window.addEventListener("mousedown", (e) => {
-      if (document.pointerLockElement !== renderer.domElement || renderer.xr.isPresenting) return;
-      if (e.button === 1) { e.preventDefault(); breakBlock(); return; }
-      if (e.button === 0 && e.shiftKey) { placeBlock(); return; }
-      if (e.button === 0) gorillaPush("left");
-      if (e.button === 2) gorillaPush("right");
-    });
-    window.addEventListener("contextmenu", (e) => e.preventDefault());
-
-    document.getElementById("regenBtn").onclick = () => {
-      worldSeed = Math.floor(Math.random() * 99999) + 1;
-      edits.clear();
-      saveWorld();
-      chunks.clear();
-      updateChunksAroundPlayer();
-      toast(`Generated Seed #${worldSeed}`);
-    };
-    document.getElementById("resetEditsBtn").onclick = () => {
-      edits.clear();
-      saveWorld();
-      chunks.clear();
-      updateChunksAroundPlayer();
-      toast("Cleared saved block edits");
-    };
-
-    let xrSession = null;
-    document.getElementById("vrBtn").onclick = async () => {
-      if (!navigator.xr) { toast("WebXR unavailable"); return; }
-      if (xrSession) { await xrSession.end().catch(() => {}); return; }
-      xrSession = await navigator.xr.requestSession("immersive-vr", { optionalFeatures: ["local-floor"] });
-      document.getElementById("vrBtn").textContent = "Exit VR";
-      xrSession.addEventListener("end", () => { xrSession = null; document.getElementById("vrBtn").textContent = "Enter VR"; });
-      await renderer.xr.setSession(xrSession);
-    };
-
-    // VR controller push & triggers
-    const prevCtrl = { l: null, r: null };
-    let prevTrigL = false, prevTrigR = false, prevXBtn = false;
-    const menuRaycaster = new THREE.Raycaster();
-
-    function trySelectBlockFromVRMenu(ctrl) {
-      if (!vrMenuOpen) return false;
+    function interactController(ctrl, place) {
       const origin = new THREE.Vector3();
       const dir = new THREE.Vector3(0, 0, -1);
       ctrl.getWorldPosition(origin);
       const q = new THREE.Quaternion();
       ctrl.getWorldQuaternion(q);
       dir.applyQuaternion(q).normalize();
-      menuRaycaster.set(origin, dir);
-      menuRaycaster.far = 4.0;
-      const hits = menuRaycaster.intersectObjects(vrMenuButtons, false);
-      if (hits.length > 0) {
-        selectedBlock = hits[0].object.userData.blockKey;
-        refreshVrMenuHighlights();
-        renderHotbar();
-        toast(`VR Block: ${BLOCKS[selectedBlock].name}`);
-        setVrMenuOpen(false);
-        return true;
+
+      if (vrMenuOpen) {
+        raycaster.set(origin, dir);
+        const hits = raycaster.intersectObjects(vrMenuButtons, false);
+        if (hits.length > 0) {
+          selectedBlock = hits[0].object.userData.blockId;
+          toggleVrMenu(false);
+          toast(`Selected block: ${selectedBlock}`);
+          return;
+        }
       }
-      return false;
+
+      raycaster.set(origin, dir);
+      const meshes = Array.from(blockMeshes.values()).map(v => v.mesh);
+      const hits = raycaster.intersectObjects(meshes, false);
+      if (hits.length === 0) return;
+      const hit = hits[0];
+      const [bx, by, bz] = hit.object.userData.coord;
+      if (place) {
+        const n = hit.face.normal;
+        setBlock(bx + n.x, by + n.y, bz + n.z, selectedBlock, true);
+      } else {
+        setBlock(bx, by, bz, null, true);
+      }
     }
 
-    function pollXR(dt) {
-      // Keep ball hands visible & synced to controller/hand-tracking positions
-      const handJointL = hand0.joints?.["index-finger-metacarpal"] || hand0.joints?.["wrist"];
-      const handJointR = hand1.joints?.["index-finger-metacarpal"] || hand1.joints?.["wrist"];
-      if (handJointL) {
-        handJointL.getWorldPosition(vrHandBallL.position);
-        rig.worldToLocal(vrHandBallL.position);
-      } else {
-        vrHandBallL.position.set(0, 0, 0);
-      }
-      if (handJointR) {
-        handJointR.getWorldPosition(vrHandBallR.position);
-        rig.worldToLocal(vrHandBallR.position);
-      } else {
-        vrHandBallR.position.set(0, 0, 0);
-      }
+    ctrlR.addEventListener("selectstart", () => interactController(ctrlR, true));
+    ctrlL.addEventListener("selectstart", () => interactController(ctrlL, false));
 
-      for (const [tag, ctrl, prevKey] of [["left", ctrlL, "l"], ["right", ctrlR, "r"]]) {
-        const p = new THREE.Vector3();
-        ctrl.getWorldPosition(p);
-        if (prevCtrl[prevKey]) {
-          const speed = p.distanceTo(prevCtrl[prevKey]) / Math.max(dt, 0.004);
-          const nearGround = grounded || coyote > 0 || p.y <= rig.position.y + 0.55;
-          if (speed > 2.0 && nearGround) {
-            const dir = p.clone().sub(prevCtrl[prevKey]).negate().setY(0).normalize();
-            vel.x = THREE.MathUtils.clamp(vel.x + dir.x * 8.2, -15, 15);
-            vel.z = THREE.MathUtils.clamp(vel.z + dir.z * 8.2, -15, 15);
-            vel.y = Math.max(vel.y, 5.2);
-          }
-        }
-        prevCtrl[prevKey] = p;
-      }
-      const s = renderer.xr.getSession();
-      if (!s) return;
-      for (const src of s.inputSources) {
-        const btns = src.gamepad?.buttons || [];
-        const trig = Boolean(btns[0]?.pressed);
-        if (src.handedness === "left") {
-          // X button on Quest/VR left controller is typically index 4 (fallback 3)
-          const xPressed = Boolean(btns[4]?.pressed || btns[3]?.pressed);
-          if (xPressed && !prevXBtn) setVrMenuOpen(!vrMenuOpen);
-          prevXBtn = xPressed;
+    // P2P Mesh (BroadcastChannel + PeerJS slot auto-join)
+    const remotes = new Map(); // id -> { head, handL, handR, lastSeen }
+    let bc = null;
+    let peer = null;
+    const conns = new Map();
+    let slotId = "Tester-1";
 
-          if (trig && !prevTrigL) {
-            if (!trySelectBlockFromVRMenu(ctrlL)) breakBlock();
-          }
-          prevTrigL = trig;
-        }
-        if (src.handedness === "right") {
-          if (trig && !prevTrigR) {
-            if (!trySelectBlockFromVRMenu(ctrlR)) placeBlock();
-          }
-          prevTrigR = trig;
+    function ensureRemote(id) {
+      if (remotes.has(id)) return remotes.get(id);
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.24, 16, 14), new THREE.MeshStandardMaterial({ color: 0xff6bcb, emissive: 0x831843, emissiveIntensity: 0.4 }));
+      const handL = new THREE.Mesh(new THREE.SphereGeometry(0.09, 12, 10), armMat);
+      const handR = new THREE.Mesh(new THREE.SphereGeometry(0.09, 12, 10), armMat);
+      scene.add(head, handL, handR);
+      const entry = { head, handL, handR, lastSeen: performance.now() };
+      remotes.set(id, entry);
+      return entry;
+    }
+
+    function broadcast(msg) {
+      const payload = { ...msg, from: slotId };
+      try { bc?.postMessage(payload); } catch {}
+      for (const c of conns.values()) {
+        if (c && c.open) {
+          try { c.send(payload); } catch {}
         }
       }
     }
 
-    // Start on surface
-    rig.position.set(0, terrainHeight(0, 0) + 1.2, 0);
-    updateChunksAroundPlayer();
+    function handleNetMsg(msg) {
+      if (!msg || !msg.from || msg.from === slotId) return;
+      if (msg.type === "pose") {
+        const r = ensureRemote(msg.from);
+        r.head.position.set(msg.x, msg.y + 0.65, msg.z);
+        r.handL.position.set(msg.lx, msg.ly, msg.lz);
+        r.handR.position.set(msg.rx, msg.ry, msg.rz);
+        r.lastSeen = performance.now();
+      } else if (msg.type === "block") {
+        setBlock(msg.x, msg.y, msg.z, msg.blockType, false);
+      }
+    }
+
+    function attachPeerConn(c) {
+      c.on("open", () => {
+        conns.set(c.peer, c);
+        const snapshot = [];
+        for (const [k, v] of blockMeshes.entries()) {
+          const [x, y, z] = k.split(",").map(Number);
+          snapshot.push([x, y, z, v.type]);
+        }
+        c.send({ type: "sync", from: slotId, blocks: snapshot.slice(0, 1200) });
+      });
+      c.on("data", (msg) => {
+        if (msg?.type === "sync" && Array.isArray(msg.blocks)) {
+          for (const [x, y, z, t] of msg.blocks) setBlock(x, y, z, t, false);
+        } else {
+          handleNetMsg(msg);
+        }
+      });
+      c.on("close", () => conns.delete(c.peer));
+    }
+
+    function connectP2P() {
+      const room = (document.getElementById("roomInput").value || "GLOBAL").trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "") || "GLOBAL";
+      try { bc?.close(); } catch {}
+      bc = new BroadcastChannel(`blocky-vr-p2p-${room}`);
+      bc.onmessage = (e) => handleNetMsg(e.data);
+
+      if (peer) { try { peer.destroy(); } catch {} conns.clear(); }
+      if (typeof window.Peer !== "function") {
+        toast("P2P BroadcastChannel active");
+        return;
+      }
+      let attempt = 1;
+      const prefix = `BVR-${room}-Slot-`;
+      function trySlot() {
+        const id = `${prefix}${attempt}`;
+        const p = new window.Peer(id, { debug: 0 });
+        peer = p;
+        p.on("open", () => {
+          slotId = `Tester-${attempt}`;
+          toast(`P2P Connected as ${slotId}`);
+          for (let i = 1; i <= 8; i++) {
+            if (i !== attempt) {
+              const c = p.connect(`${prefix}${i}`, { reliable: false });
+              attachPeerConn(c);
+            }
+          }
+        });
+        p.on("connection", attachPeerConn);
+        p.on("error", (err) => {
+          if (err?.type === "unavailable-id" && attempt < 16) {
+            attempt++;
+            try { p.destroy(); } catch {}
+            setTimeout(trySlot, 100);
+          }
+        });
+      }
+      trySlot();
+    }
+    connectP2P();
+
+    // Gorilla movement (clamped, NO flinging when still)
+    const velocity = new THREE.Vector3();
+    const prevCtrlL = new THREE.Vector3();
+    const prevCtrlR = new THREE.Vector3();
+    let hasPrevL = false, hasPrevR = false;
+    let prevXBtn = false;
+
+    function getSupportY(x, y, z) {
+      let best = -5;
+      const bx = Math.round(x), bz = Math.round(z);
+      for (let by = Math.floor(y + 0.5); by >= -6; by--) {
+        if (blockMeshes.has(keyOf(bx, by, bz))) {
+          best = Math.max(best, by + 0.5);
+          break;
+        }
+      }
+      return best;
+    }
+
+    function pollVRInput(session, dt) {
+      if (!session) return;
+      for (const src of session.inputSources) {
+        if (!src?.gamepad) continue;
+        const btns = src.gamepad.buttons;
+        if (src.handedness === "left" && btns[4]) {
+          if (btns[4].pressed && !prevXBtn) toggleVrMenu();
+          prevXBtn = btns[4].pressed;
+        }
+        const axes = src.gamepad.axes;
+        if (src.handedness === "left" && axes && axes.length >= 4) {
+          const fwd = new THREE.Vector3();
+          camera.getWorldDirection(fwd);
+          fwd.y = 0; fwd.normalize();
+          const right = new THREE.Vector3().crossVectors(fwd, THREE.Object3D.DEFAULT_UP).normalize();
+          velocity.x += (fwd.x * -axes[3] + right.x * axes[2]) * 18 * dt;
+          velocity.z += (fwd.z * -axes[3] + right.z * axes[2]) * 18 * dt;
+        }
+      }
+
+      // Guarded hand-push impulse only on real hand swing delta (clamped)
+      const curL = new THREE.Vector3(), curR = new THREE.Vector3();
+      ctrlL.getWorldPosition(curL);
+      ctrlR.getWorldPosition(curR);
+      const supY = getSupportY(playerRig.position.x, playerRig.position.y, playerRig.position.z);
+      const grounded = playerRig.position.y <= supY + 0.16;
+
+      if (hasPrevL && grounded) {
+        const dl = curL.clone().sub(prevCtrlL);
+        const speedL = dl.length() / Math.max(dt, 0.008);
+        if (speedL > 1.8 && speedL < 9.0 && dl.y < -0.02) {
+          const push = THREE.MathUtils.clamp(-dl.y * 12, 0, 5.5);
+          velocity.y = Math.max(velocity.y, push);
+          const horiz = new THREE.Vector3(-dl.x, 0, -dl.z).clampLength(0, 4.2);
+          velocity.x += horiz.x;
+          velocity.z += horiz.z;
+        }
+      }
+      if (hasPrevR && grounded) {
+        const dr = curR.clone().sub(prevCtrlR);
+        const speedR = dr.length() / Math.max(dt, 0.008);
+        if (speedR > 1.8 && speedR < 9.0 && dr.y < -0.02) {
+          const push = THREE.MathUtils.clamp(-dr.y * 12, 0, 5.5);
+          velocity.y = Math.max(velocity.y, push);
+          const horiz = new THREE.Vector3(-dr.x, 0, -dr.z).clampLength(0, 4.2);
+          velocity.x += horiz.x;
+          velocity.z += horiz.z;
+        }
+      }
+      prevCtrlL.copy(curL); prevCtrlR.copy(curR);
+      hasPrevL = true; hasPrevR = true;
+    }
+
+    // UI bindings
+    document.getElementById("connectBtn").onclick = connectP2P;
+    document.getElementById("blockMenuBtn").onclick = () => toggleVrMenu();
+    document.getElementById("saveBtn").onclick = () => { saveWorldLocal(); toast("World saved"); };
+    document.getElementById("resetBtn").onclick = () => {
+      localStorage.removeItem(STORAGE_KEY);
+      for (const v of blockMeshes.values()) worldGroup.remove(v.mesh);
+      blockMeshes.clear();
+      generateTerrain();
+      toast("World reset");
+    };
+
+    let xrSession = null;
+    document.getElementById("vrBtn").onclick = async () => {
+      if (!navigator.xr) { toast("WebXR unavailable"); return; }
+      if (xrSession) { await xrSession.end().catch(() => {}); return; }
+      const s = await navigator.xr.requestSession("immersive-vr", {
+        optionalFeatures: ["local-floor", "bounded-floor", "dom-overlay"],
+        domOverlay: { root: document.body }
+      });
+      xrSession = s;
+      document.getElementById("vrBtn").textContent = "Exit VR";
+      s.addEventListener("end", () => { xrSession = null; document.getElementById("vrBtn").textContent = "Enter VR"; });
+      await renderer.xr.setSession(s);
+    };
 
     const clock = new THREE.Clock();
-    let fpsAcc = 0, fpsFrames = 0, poseAcc = 0;
-    const statsEl = document.getElementById("statsText");
+    let netAccum = 0;
+    const statusEl = document.getElementById("status");
 
     renderer.setAnimationLoop((_t, frame) => {
       const dt = Math.min(clock.getDelta(), 0.035);
       const isXR = Boolean(renderer.xr.isPresenting && frame);
-      vrHandBallL.visible = isXR;
-      vrHandBallR.visible = isXR;
-      vrRayL.visible = isXR;
-      vrRayR.visible = isXR;
-      localHands.l.visible = !isXR;
-      localHands.r.visible = !isXR;
-      if (isXR) pollXR(dt);
 
-      if (!isXR) {
-        camera.rotation.order = "YXZ";
-        camera.rotation.y = yaw;
-        camera.rotation.x = pitch;
-        camera.position.set(0, 0.84, 0);
-      }
-
-      if (grounded) coyote = 0.15; else coyote = Math.max(0, coyote - dt);
-
-      const fwd = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
-      const rgt = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
-      const move = new THREE.Vector3();
-      if (keys["KeyW"] || keys["ArrowUp"]) move.add(fwd);
-      if (keys["KeyS"] || keys["ArrowDown"]) move.sub(fwd);
-      if (keys["KeyD"] || keys["ArrowRight"]) move.add(rgt);
-      if (keys["KeyA"] || keys["ArrowLeft"]) move.sub(rgt);
-      if (move.lengthSq() > 0) {
-        move.normalize();
-        vel.x += move.x * (grounded ? 36 : 10) * dt;
-        vel.z += move.z * (grounded ? 36 : 10) * dt;
-      }
-
-      vel.y -= 21 * dt;
-      rig.position.addScaledVector(vel, dt);
-
-      const gy = computeGroundY(rig.position.x, rig.position.z, rig.position.y);
-      if (rig.position.y <= gy && vel.y <= 0) {
-        rig.position.y = gy;
-        vel.y = 0;
-        grounded = true;
-        const damp = move.lengthSq() > 0 ? 0.04 : 0.0002;
-        vel.x *= Math.pow(damp, dt);
-        vel.z *= Math.pow(damp, dt);
+      if (isXR) {
+        pollVRInput(renderer.xr.getSession(), dt);
+        ctrlL.getWorldPosition(handBallL.position);
+        ctrlR.getWorldPosition(handBallR.position);
       } else {
-        grounded = false;
-        vel.x *= Math.pow(0.6, dt);
-        vel.z *= Math.pow(0.6, dt);
+        handBallL.position.copy(playerRig.position).add(new THREE.Vector3(-0.32, 0.35, -0.35));
+        handBallR.position.copy(playerRig.position).add(new THREE.Vector3( 0.32, 0.35, -0.35));
       }
 
-      updateChunksAroundPlayer();
-
-      const hit = raycastBlock();
-      if (hit) {
-        ghost.position.set(...hit.placeXYZ);
-        ghost.visible = true;
+      velocity.y -= 18 * dt;
+      playerRig.position.addScaledVector(velocity, dt);
+      const supY = getSupportY(playerRig.position.x, playerRig.position.y, playerRig.position.z);
+      if (playerRig.position.y <= supY) {
+        playerRig.position.y = supY;
+        velocity.y = 0;
+        velocity.x *= Math.pow(0.02, dt);
+        velocity.z *= Math.pow(0.02, dt);
       } else {
-        ghost.visible = false;
+        velocity.x *= Math.pow(0.55, dt);
+        velocity.z *= Math.pow(0.55, dt);
       }
+      velocity.clampLength(0, 12);
 
-      slapL = Math.max(0, slapL - dt);
-      slapR = Math.max(0, slapR - dt);
-      localHands.l.position.copy(rig.position).addScaledVector(rgt, -0.34).addScaledVector(fwd, 0.42 + (slapL > 0 ? 0.22 : 0));
-      localHands.r.position.copy(rig.position).addScaledVector(rgt,  0.34).addScaledVector(fwd, 0.42 + (slapR > 0 ? 0.22 : 0));
-      localHands.l.position.y = localHands.r.position.y = rig.position.y + (grounded ? 0.22 : 0.45);
+      headBall.position.set(0, 0.65, 0);
 
-      poseAcc += dt;
-      if (poseAcc >= 0.08) {
-        poseAcc = 0;
-        broadcast({ type: "pose", x: rig.position.x, y: rig.position.y, z: rig.position.z, yaw });
-      }
-
+      // Prune stale remotes & sync pose
       const now = performance.now();
       for (const [id, r] of remotes.entries()) {
-        if (now - r.last > 10000) { scene.remove(r.group); remotes.delete(id); }
+        if (now - r.lastSeen > 12000) {
+          scene.remove(r.head, r.handL, r.handR);
+          remotes.delete(id);
+        }
+      }
+      netAccum += dt;
+      if (netAccum >= 0.08) {
+        netAccum = 0;
+        broadcast({
+          type: "pose",
+          x: playerRig.position.x, y: playerRig.position.y, z: playerRig.position.z,
+          lx: handBallL.position.x, ly: handBallL.position.y, lz: handBallL.position.z,
+          rx: handBallR.position.x, ry: handBallR.position.y, rz: handBallR.position.z
+        });
       }
 
-      fpsAcc += dt; fpsFrames++;
-      if (fpsAcc >= 0.5) {
-        statsEl.textContent = `FPS ${Math.round(fpsFrames / fpsAcc)} · Chunks ${chunks.size} · Edits ${edits.size}`;
-        fpsAcc = 0; fpsFrames = 0;
-      }
-
+      statusEl.textContent = `Slots: ${1 + remotes.size} · Block: ${selectedBlock} · Blocks: ${blockMeshes.size}`;
       renderer.render(scene, camera);
     });
 
