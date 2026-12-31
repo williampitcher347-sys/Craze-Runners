@@ -3,333 +3,96 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CRAZE RUNNERS — Cabin, Skyway, Mall, Waterpark &amp; Forest Tag</title>
+  <title>Blocky World P2P</title>
   <style>
     :root {
-      --bg: #070b14;
-      --border: rgba(158, 194, 255, 0.24);
-      --text: #f4f7ff;
+      --bg: #0b1220;
+      --panel: rgba(10, 18, 34, 0.82);
+      --border: rgba(175, 205, 255, 0.24);
+      --text: #f3f7ff;
       --muted: #9eb0cf;
-      --accent: #7cb0ff;
-      --ok: #6ee7b7;
+      --accent: #6ee7b7;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
       width: 100%; height: 100%; overflow: hidden;
       background: var(--bg); color: var(--text);
-      font-family: "Inter", system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      font-family: "Inter", system-ui, -apple-system, sans-serif;
       user-select: none;
     }
-    #webglHost, #css3dHost {
-      position: fixed; inset: 0; width: 100%; height: 100%;
-    }
-    #webglHost { z-index: 1; }
-    #css3dHost { z-index: 2; pointer-events: none; }
     canvas { display: block; width: 100%; height: 100%; touch-action: none; }
 
-    /* 5-SECOND LOADING SCREEN */
-    #loaderScreen {
-      position: fixed; inset: 0; z-index: 200;
-      background: radial-gradient(circle at 50% 42%, #13213c 0%, #060a12 72%);
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
-      gap: 18px; padding: 24px; text-align: center;
-      transition: opacity 0.45s ease, visibility 0.45s ease;
-    }
-    #loaderScreen.done { opacity: 0; visibility: hidden; pointer-events: none; display: none; }
-    .loader-title {
-      font-size: clamp(28px, 5vw, 48px); font-weight: 900; letter-spacing: 0.22em;
-      background: linear-gradient(135deg, #ffffff, #88b8ff);
-      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-    }
-    .loader-sub { font-size: 13px; color: var(--muted); letter-spacing: 0.14em; text-transform: uppercase; }
-    .loader-bar-wrap {
-      width: min(420px, 84vw); height: 10px; border-radius: 999px;
-      background: rgba(255, 255, 255, 0.08); border: 1px solid var(--border); overflow: hidden;
-    }
-    .loader-bar {
-      height: 100%; width: 0%;
-      background: linear-gradient(90deg, #5d9cff, #6ee7b7);
-      transition: width 0.08s linear;
-    }
-    .loader-banner {
-      margin-top: 6px; padding: 9px 18px; border-radius: 999px;
-      background: rgba(124, 176, 255, 0.12); border: 1px solid rgba(124, 176, 255, 0.34);
-      color: #ffd166; font-size: 12px; font-weight: 800; letter-spacing: 0.18em;
-    }
-
-    /* COMPACT TOP STATUS BAR */
-    #topBar {
-      position: fixed; top: 14px; left: 14px; z-index: 25;
+    #hud {
+      position: fixed; top: 12px; left: 12px; z-index: 20;
       display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
-      background: rgba(9, 15, 28, 0.88); backdrop-filter: blur(12px);
-      border: 1px solid var(--border); border-radius: 14px; padding: 9px 13px;
-      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
-    }
-    .brand { font-size: 12.5px; font-weight: 800; letter-spacing: 0.14em; }
-    .telemetry { font-size: 10.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
-    .pill-tag {
-      font-size: 10.5px; font-weight: 800; color: #ffd166;
-      background: rgba(255, 209, 102, 0.12); border: 1px solid rgba(255, 209, 102, 0.28);
-      padding: 4px 9px; border-radius: 999px;
-    }
-    .pill-tag.it { color: #ff6b6b; background: rgba(255, 107, 107, 0.18); border-color: rgba(255, 107, 107, 0.5); }
-    button {
-      appearance: none; border: 1px solid rgba(190, 212, 255, 0.22);
-      background: rgba(255, 255, 255, 0.08); color: var(--text);
-      border-radius: 10px; padding: 7px 11px; font-size: 11px; font-weight: 700; cursor: pointer;
-    }
-    button:hover { background: rgba(124, 176, 255, 0.24); }
-    button.primary { background: linear-gradient(135deg, #a7c8ff, #6c9eff); color: #061022; border-color: transparent; }
-    button.active { background: rgba(110, 231, 183, 0.22); border-color: var(--ok); }
-
-    /* OVERLAYS */
-    .overlay-modal {
-      position: fixed; inset: 0; z-index: 60;
-      display: flex; align-items: center; justify-content: center;
-      background: rgba(4, 8, 16, 0.62); backdrop-filter: blur(8px);
-    }
-    .hidden { display: none !important; visibility: hidden !important; pointer-events: none !important; }
-    .menu-card {
-      width: min(510px, 92vw); max-height: 88vh; overflow-y: auto;
-      background: linear-gradient(155deg, rgba(14, 24, 44, 0.98), rgba(7, 12, 24, 0.97));
-      border: 1px solid rgba(158, 194, 255, 0.34);
-      border-radius: 20px; padding: 20px;
-      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72);
-    }
-    .menu-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
-    .menu-title { font-size: 15px; font-weight: 800; letter-spacing: 0.14em; }
-    .menu-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
-    .menu-grid button { padding: 10px 10px; text-align: left; }
-    .section-lbl { font-size: 10.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 6px; }
-    .swatches { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
-    .swatch { width: 26px; height: 26px; padding: 0; border-radius: 999px; border: 2px solid rgba(255,255,255,0.35); }
-    .ctrl-label { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-bottom: 4px; }
-    input[type="range"] { width: 100%; accent-color: var(--accent); margin-bottom: 12px; }
-    input[type="text"], textarea {
-      width: 100%; padding: 9px 11px; border-radius: 10px;
-      border: 1px solid rgba(158, 194, 255, 0.32);
-      background: rgba(6, 11, 22, 0.9); color: var(--text); font-size: 12px;
-      margin-bottom: 10px; outline: none; font-family: inherit;
-    }
-    textarea { min-height: 62px; resize: vertical; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10.5px; }
-    .cosmetics-note {
-      padding: 9px 12px; border-radius: 10px; font-size: 11px; font-weight: 700;
-      background: rgba(255, 209, 102, 0.1); border: 1px solid rgba(255, 209, 102, 0.25);
-      color: #ffd166; text-align: center; letter-spacing: 0.08em; margin-bottom: 10px;
-    }
-    .help { font-size: 10.5px; color: var(--muted); line-height: 1.45; }
-    .code-log {
-      font-size: 11px; color: var(--ok); background: rgba(110, 231, 183, 0.08);
-      border: 1px solid rgba(110, 231, 183, 0.24); border-radius: 10px;
-      padding: 9px 11px; margin-bottom: 10px; min-height: 36px;
-    }
-
-    /* 3D FLOATING IPAD CSS3D FRAME */
-    .ipad-shell {
-      width: 960px;
-      height: 680px;
-      background: #0b1220;
-      border: 18px solid #1e293b;
-      border-radius: 36px;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.8), inset 0 0 0 2px rgba(148, 184, 255, 0.35);
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-      pointer-events: auto;
-    }
-    .ipad-topbar {
-      height: 42px;
-      background: #11192b;
-      border-bottom: 1px solid rgba(148, 184, 255, 0.22);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 0 16px;
+      background: var(--panel); backdrop-filter: blur(10px);
+      border: 1px solid var(--border); border-radius: 12px; padding: 8px 12px;
       font-size: 12px;
-      font-weight: 700;
-      color: #cbd5e1;
-      cursor: grab;
     }
-    .ipad-topbar:active { cursor: grabbing; }
-    .ipad-topbar button { padding: 4px 10px; font-size: 11px; border-radius: 6px; }
-    .ipad-frame { flex: 1; width: 100%; border: none; background: #050811; }
+    .pill {
+      padding: 3px 8px; border-radius: 999px; font-weight: 700; font-size: 11px;
+      background: rgba(110, 231, 183, 0.14); color: var(--accent);
+      border: 1px solid rgba(110, 231, 183, 0.35);
+    }
+    button {
+      appearance: none; border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.08); color: var(--text);
+      border-radius: 8px; padding: 5px 9px; font-size: 11px; font-weight: 700; cursor: pointer;
+    }
+    button:hover { background: rgba(255, 255, 255, 0.18); }
+    button.active { background: rgba(110, 231, 183, 0.25); border-color: var(--accent); }
 
-    /* DESK PC WORKSTATION OVERLAY */
-    #pcDeskOverlay {
-      position: fixed; inset: 0; z-index: 75;
-      background: rgba(3, 7, 15, 0.78); backdrop-filter: blur(8px);
-      display: flex; align-items: center; justify-content: center; padding: 18px;
+    #hotbar {
+      position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); z-index: 20;
+      display: flex; gap: 6px; padding: 7px 10px; border-radius: 12px;
+      background: var(--panel); backdrop-filter: blur(10px); border: 1px solid var(--border);
     }
-    .pc-monitor {
-      width: min(1040px, 95vw); height: min(680px, 88vh);
-      background: #090f1d; border: 3px solid #334155; border-radius: 18px;
-      display: flex; flex-direction: column; overflow: hidden;
-      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.85);
-    }
-    .pc-bar {
-      height: 44px; padding: 0 14px; background: #0f172a;
-      border-bottom: 1px solid rgba(148, 184, 255, 0.22);
-      display: flex; align-items: center; justify-content: space-between; gap: 10px;
-    }
-    .pc-tabs { display: flex; gap: 6px; }
-    .pc-body { flex: 1; position: relative; overflow: hidden; }
-    .pc-frame { width: 100%; height: 100%; border: none; background: #050811; }
-    .pc-native-os {
-      width: 100%; height: 100%; padding: 24px;
-      background: radial-gradient(circle at 20% 15%, #16294c, #070d1a 70%);
-      display: flex; flex-direction: column; gap: 16px;
-    }
-    .os-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-    .os-tile {
-      background: rgba(15, 25, 46, 0.85); border: 1px solid rgba(148, 184, 255, 0.25);
-      border-radius: 14px; padding: 16px;
+    .slot { display: flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 8px; }
+    .swatch { width: 12px; height: 12px; border-radius: 3px; border: 1px solid rgba(255,255,255,0.45); }
+
+    #crosshair {
+      position: fixed; left: 50%; top: 50%; width: 10px; height: 10px;
+      margin: -5px 0 0 -5px; border-radius: 50%;
+      border: 2px solid rgba(255,255,255,0.9); pointer-events: none; z-index: 15;
     }
 
-    #reticle {
-      position: fixed; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px;
-      border-radius: 50%; background: rgba(255, 255, 255, 0.85); pointer-events: none; z-index: 15;
-    }
     #toast {
-      position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
-      background: rgba(8, 14, 27, 0.95); border: 1px solid rgba(155, 190, 255, 0.34);
-      color: var(--text); padding: 9px 16px; border-radius: 999px;
-      font-size: 12px; opacity: 0; pointer-events: none; transition: opacity 0.2s ease; z-index: 95;
+      position: fixed; bottom: 68px; left: 50%; transform: translateX(-50%); z-index: 30;
+      background: rgba(8, 14, 26, 0.94); border: 1px solid var(--border);
+      padding: 8px 14px; border-radius: 999px; font-size: 12px;
+      opacity: 0; pointer-events: none; transition: opacity 0.18s ease;
     }
     #toast.show { opacity: 1; }
+
+    #help {
+      position: fixed; right: 12px; top: 12px; z-index: 20;
+      background: var(--panel); backdrop-filter: blur(10px);
+      border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px;
+      font-size: 11px; line-height: 1.5; color: var(--muted); max-width: 250px;
+    }
+    #help strong { color: var(--text); }
   </style>
 </head>
 <body>
-  <!-- 5-SECOND LOADING SCREEN -->
-  <div id="loaderScreen">
-    <div class="loader-title">CRAZE RUNNERS</div>
-    <div class="loader-sub" id="loaderStatus">Building Cabin, Skyway, 2-Story Mall, Waterpark &amp; Forest Tag...</div>
-    <div class="loader-bar-wrap"><div class="loader-bar" id="loaderBar"></div></div>
-    <div class="loader-banner">GORILLA TAG HAND-PUSH · FAST P2P SYNC · GRABBABLE STAR IPAD</div>
+  <div id="crosshair"></div>
+
+  <div id="hud">
+    <strong>BLOCKY WORLD</strong>
+    <span class="pill" id="peerPill">P2P: LOCAL</span>
+    <span id="statsText">FPS -- · Chunks 0 · Edits 0</span>
+    <button id="vrBtn">Enter VR</button>
+    <button id="regenBtn">New Seed</button>
+    <button id="resetEditsBtn">Reset Edits</button>
   </div>
 
-  <div id="webglHost"></div>
-  <div id="css3dHost"></div>
-  <div id="reticle"></div>
-
-  <div id="topBar">
-    <div>
-      <div class="brand">CRAZE RUNNERS</div>
-      <div class="telemetry" id="telemetry">FPS -- · P2P: SYNCING · [B] MENU · [V] IPAD · [T] TAG</div>
-    </div>
-    <span class="pill-tag" id="playerBadge">Tester-1</span>
-    <span class="pill-tag" id="tagBadge">RUNNER</span>
-    <span class="pill-tag" id="zoneLabel">CABIN · 1F</span>
-    <button id="openMenuBtn">Menu [B]</button>
-    <button id="openCodesBtn">P2P [X]</button>
-    <button id="toggleIpadBtn">3D iPad [V]</button>
-    <button id="sitPcBtn">Sit PC [C]</button>
-    <button id="vrBtn" class="primary">Enter VR</button>
+  <div id="help">
+    <strong>Gorilla Ground Push:</strong><br />
+    Click canvas to lock mouse · <strong>LMB/Q</strong> left hand push · <strong>RMB/E</strong> right hand push · <strong>Space</strong> hop · <strong>WASD</strong> steer.<br />
+    <strong>Blocks:</strong> <strong>1-5</strong> type · <strong>F</strong> place · <strong>R / Middle</strong> break.<br />
+    <strong>VR:</strong> Swing controllers near ground/blocks to push; triggers place/break.
   </div>
 
-  <!-- CONTROLLER / [B] MENU -->
-  <div id="wristMenu" class="overlay-modal hidden">
-    <div class="menu-card">
-      <div class="menu-head">
-        <div class="menu-title">CRAZE NAVIGATOR [B]</div>
-        <button id="closeMenuBtn" class="primary">Close &amp; Resume</button>
-      </div>
-
-      <div class="section-lbl">Display Name (Auto-P2P slot: Tester-1, 2, 3...)</div>
-      <div style="display:flex;gap:8px;margin-bottom:10px;">
-        <input id="nameInput" type="text" maxlength="18" value="Tester-1" placeholder="Enter display name..." style="margin-bottom:0;" />
-        <button id="saveNameBtn" class="primary">Set</button>
-      </div>
-
-      <div class="section-lbl">Where To Go (Quick Warp)</div>
-      <div class="menu-grid">
-        <button id="tpCabin1" class="primary">1. Massive Cabin (1F)</button>
-        <button id="tpCabin2">2. Cabin HQ &amp; PC (2F)</button>
-        <button id="tpHall">3. Glass Skyway Hall</button>
-        <button id="tpMall1">4. 2-Story Mall &amp; Shop</button>
-        <button id="tpPark">5. Upgraded Waterpark</button>
-        <button id="tpForest">6. Gorilla Tag Forest</button>
-      </div>
-
-      <div class="section-lbl">Glowing Orb Avatar Color</div>
-      <div class="swatches" id="swatches">
-        <input id="customGlow" type="color" value="#66d9ff" title="Custom Glow Color" style="width:28px;height:26px;border:none;background:none;cursor:pointer;padding:0;" />
-      </div>
-
-      <div class="cosmetics-note">GORILLA TAG HAND-PUSH ACTIVE · 30HZ P2P SYNC</div>
-
-      <div class="ctrl-label"><span>Push / Move Power</span><span id="speedVal">1.35x</span></div>
-      <input id="speedSlider" type="range" min="0.75" max="2.4" step="0.05" value="1.35" />
-
-      <div class="ctrl-label"><span>VR Floor Reach Offset (lower = floor closer to hands)</span><span id="reachVal">+0.28m</span></div>
-      <input id="reachSlider" type="range" min="0.0" max="0.65" step="0.02" value="0.28" />
-
-      <div style="display:flex;gap:8px;margin-bottom:10px;">
-        <button id="mirrorBtn" class="active" style="flex:1;">Mirrors: ON</button>
-        <button id="ipadMenuBtn" style="flex:1;">Grab / Spawn iPad</button>
-        <button id="vrMenuBtn" style="flex:1;">Enter VR</button>
-      </div>
-
-      <div class="help">
-        <strong>Gorilla Tag VR Push:</strong> Swing your hands/controllers against the floor, walls, or treehouses — opposite hand velocity launches you forward/up. Thumbstick/WASD also works.<br />
-        <strong>Desktop:</strong> <strong>Q/E</strong> or <strong>Left/Right Click</strong> pushes forward · <strong>[B]</strong> Menu · <strong>[X]</strong> P2P · <strong>[V]</strong> Star iPad · <strong>[T]</strong> Tag.
-      </div>
-    </div>
-  </div>
-
-  <!-- P2P / JOIN CODES MENU ([X]) -->
-  <div id="codesMenu" class="overlay-modal hidden">
-    <div class="menu-card">
-      <div class="menu-head">
-        <div class="menu-title">P2P GLOBAL SERVER [X]</div>
-        <button id="closeCodesBtn" class="primary">Close</button>
-      </div>
-      <div class="cosmetics-note" id="p2pStatusBanner">AUTO-JOINING GLOBAL MESH...</div>
-      <div class="section-lbl">Connected Peers</div>
-      <div class="code-log" id="peerListLog">Waiting for Tester-1...</div>
-      <div class="section-lbl">Optional Custom P2P Room Suffix</div>
-      <input id="joinCodeInput" type="text" maxlength="16" placeholder="Leave blank for GLOBAL" />
-      <div style="display:flex;gap:8px;margin-bottom:10px;">
-        <button id="reconnectP2pBtn" class="primary" style="flex:1;">Reconnect P2P</button>
-        <button id="toggleItBtn" style="flex:1;">Toggle IT [T]</button>
-      </div>
-      <div class="section-lbl">Direct WebRTC Offer / Answer (Cross-Network Fallback)</div>
-      <div style="display:flex;gap:6px;margin-bottom:6px;">
-        <button id="createOfferBtn" style="flex:1;">Create Offer</button>
-        <button id="applySdpBtn" class="primary" style="flex:1;">Paste &amp; Connect SDP</button>
-      </div>
-      <textarea id="sdpBox" placeholder="Offer/Answer JSON appears here for direct device-to-device sync..."></textarea>
-      <div class="help">Uses BroadcastChannel (instant same-browser tabs), PeerJS WebRTC (guarded against sandbox SecurityError), and manual WebRTC SDP fallback.</div>
-    </div>
-  </div>
-
-  <!-- PRO PC DESK WORKSTATION OVERLAY -->
-  <div id="pcDeskOverlay" class="hidden">
-    <div class="pc-monitor">
-      <div class="pc-bar">
-        <div style="font-size:12px;font-weight:800;letter-spacing:0.12em;">
-          CABIN HQ PRO RIG · <span id="pcUserLabel">TESTER-1</span>
-        </div>
-        <div class="pc-tabs">
-          <button id="osCrazeBtn" class="active">Craze OS</button>
-          <button id="osStarBtn">Star OS (iframe)</button>
-          <button id="standPcBtn">Stand Up [C]</button>
-        </div>
-      </div>
-      <div class="pc-body">
-        <div id="crazeOsView" class="pc-native-os">
-          <div style="font-size:20px;font-weight:800;">CRAZE OS // PRO WORKSTATION</div>
-          <div class="telemetry">Status: P2P Global Mesh Active · Switch to Star OS tab above for the live web OS.</div>
-          <div class="os-grid">
-            <div class="os-tile"><strong>Operator</strong><br /><span id="osOperatorName">Tester-1</span></div>
-            <div class="os-tile"><strong>Network</strong><br /><span id="osNetStatus">P2P Global</span></div>
-            <div class="os-tile"><strong>3D iPad</strong><br />Grabbable Star OS Frame</div>
-          </div>
-        </div>
-        <iframe id="pcStarOsFrame" class="pc-frame hidden" src="https://williampitcher347-sys.github.io/STAR-OS/" allow="fullscreen; autoplay"></iframe>
-      </div>
-    </div>
-  </div>
-
+  <div id="hotbar"></div>
   <div id="toast"></div>
 
   <script type="importmap">
@@ -340,64 +103,25 @@
       }
     }
   </script>
-
   <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"></script>
-
-  <script>
-    (() => {
-      const showStartupError = (message) => {
-        const loader = document.getElementById("loaderScreen");
-        if (!loader) return;
-        loader.classList.remove("done");
-        loader.style.display = "flex";
-        const status = document.getElementById("loaderStatus");
-        if (status) status.textContent = "Startup error: " + message + " — reload to retry.";
-        const bar = document.getElementById("loaderBar");
-        if (bar) bar.style.width = "100%";
-      };
-      window.addEventListener("error", (e) => {
-        if (e.message && e.message.includes("Script error")) return;
-        showStartupError(e.message || "Graphics startup error");
-      });
-      window.addEventListener("unhandledrejection", (e) => {
-        showStartupError(e.reason?.message || String(e.reason || "Async startup error"));
-      });
-    })();
-  </script>
 
   <script type="module">
     import * as THREE from "three";
     import { XRControllerModelFactory } from "three/addons/webxr/XRControllerModelFactory.js";
-    import { Reflector } from "three/addons/objects/Reflector.js";
-    import { CSS3DRenderer, CSS3DObject } from "three/addons/renderers/CSS3DRenderer.js";
 
-    const STAR_OS_URL = "https://williampitcher347-sys.github.io/STAR-OS/";
+    const BLOCK_SIZE = 1.0;
+    const CHUNK_SIZE = 12;
+    const VIEW_CHUNKS = 2;
+    const STORAGE_KEY = "blocky_world_p2p_v1";
 
-    const state = {
-      slotId: "Tester-1",
-      playerName: "Tester-1",
-      isIt: false,
-      tagCooldown: 0,
-      speed: 1.35,
-      floorReachOffset: 0.28, // raises contact probe so floor feels right under VR hands
-      eyeHeight: 0.78,
-      mirrorsEnabled: true,
-      grounded: false,
-      glowHex: "#66d9ff",
-      menuOpen: false,
-      codesOpen: false,
-      seatedAtPc: false,
-      pcOsMode: "craze",
-      loadingDone: false,
-      ipadVisible: false,
-      ipadGrabbed: false,
-      ipadGrabDist: 1.55,
-      ipadAnim: "none",
-      ipadAnimT: 0,
-      slideActive: false,
-      slideCurve: null,
-      slideT: 0
+    const BLOCKS = {
+      grass: { name: "Grass", color: 0x4aa84d, roughness: 0.9 },
+      dirt:  { name: "Dirt",  color: 0x7a5230, roughness: 0.95 },
+      stone: { name: "Stone", color: 0x77808c, roughness: 0.88 },
+      wood:  { name: "Wood",  color: 0x9e6738, roughness: 0.78 },
+      glow:  { name: "Glow",  color: 0x6ee7b7, emissive: 0x10b981, roughness: 0.25 }
     };
+    const BLOCK_KEYS = Object.keys(BLOCKS);
 
     const toastEl = document.getElementById("toast");
     let toastTimer = null;
@@ -405,1423 +129,556 @@
       toastEl.textContent = msg;
       toastEl.classList.add("show");
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2300);
+      toastTimer = setTimeout(() => toastEl.classList.remove("show"), 1900);
     }
 
-    // 5-SECOND LOADING SCREEN
-    const loaderScreen = document.getElementById("loaderScreen");
-    const loaderBar = document.getElementById("loaderBar");
-    const loaderStatus = document.getElementById("loaderStatus");
-    const loadStart = performance.now();
-    const LOAD_DURATION = 5000;
-    const loadInterval = setInterval(() => {
-      const elapsed = performance.now() - loadStart;
-      const pct = Math.min(100, (elapsed / LOAD_DURATION) * 100);
-      loaderBar.style.width = `${pct.toFixed(1)}%`;
-      if (pct < 35) loaderStatus.textContent = "Generating Cabin, Skyway & 2-Story Mall...";
-      else if (pct < 70) loaderStatus.textContent = "Upgrading Indoor Waterpark & Gorilla Tag Forest...";
-      else if (pct < 100) loaderStatus.textContent = "Connecting P2P Global Mesh & Grabbable Star iPad...";
-      if (elapsed >= LOAD_DURATION) {
-        clearInterval(loadInterval);
-        state.loadingDone = true;
-        loaderScreen.classList.add("done");
-        loaderScreen.style.display = "none";
-        toast("Ready! Gorilla Tag VR push + Fast P2P sync active.");
-      }
-    }, 50);
-
-    // THREE.JS & CSS3D SETUP
+    // Scene & Renderer
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x69b9f5);
-    scene.fog = new THREE.FogExp2(0x88ccf8, 0.0014);
+    scene.background = new THREE.Color(0x7cc4fa);
+    scene.fog = new THREE.FogExp2(0x7cc4fa, 0.016);
 
-    const cssScene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 550);
-    camera.layers.enable(0);
-    camera.layers.disable(1);
+    const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.08, 160);
+    const rig = new THREE.Group();
+    rig.add(camera);
+    scene.add(rig);
 
-    const playerRig = new THREE.Group();
-    const viewOffset = new THREE.Group();
-    playerRig.add(viewOffset);
-    viewOffset.add(camera);
-    scene.add(playerRig);
-
-    const webglHost = document.getElementById("webglHost");
-    const css3dHost = document.getElementById("css3dHost");
-
-    let renderer;
-    try {
-      renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance", failIfMajorPerformanceCaveat: false });
-    } catch {
-      renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: "default", failIfMajorPerformanceCaveat: false });
-    }
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.14;
     renderer.xr.enabled = true;
-    webglHost.appendChild(renderer.domElement);
+    document.body.appendChild(renderer.domElement);
 
-    const cssRenderer = new CSS3DRenderer();
-    cssRenderer.setSize(window.innerWidth, window.innerHeight);
-    css3dHost.appendChild(cssRenderer.domElement);
-
-    const hemi = new THREE.HemisphereLight(0xe6f6ff, 0x3b6142, 1.05);
-    scene.add(hemi);
-
-    const sun = new THREE.DirectionalLight(0xfff5dc, 1.35);
-    sun.position.set(140, 120, 60);
+    scene.add(new THREE.HemisphereLight(0xeef8ff, 0x3f5e3b, 1.1));
+    const sun = new THREE.DirectionalLight(0xfff4d6, 1.35);
+    sun.position.set(28, 46, 22);
     sun.castShadow = true;
     sun.shadow.mapSize.set(1024, 1024);
-    sun.shadow.camera.near = 10;
-    sun.shadow.camera.far = 360;
-    const d = 190;
-    sun.shadow.camera.left = -d; sun.shadow.camera.right = d;
-    sun.shadow.camera.top = d; sun.shadow.camera.bottom = -d;
-    sun.shadow.bias = -0.0005;
     scene.add(sun);
 
-    // TEXTURES
-    function makePlankTex(base, line, rx = 8, ry = 8) {
-      const c = document.createElement("canvas"); c.width = c.height = 512;
-      const ctx = c.getContext("2d");
-      ctx.fillStyle = base; ctx.fillRect(0, 0, 512, 512);
-      for (let y = 0; y < 512; y += 64) {
-        ctx.fillStyle = line; ctx.fillRect(0, y, 512, 4);
-        ctx.fillStyle = (y / 64) % 2 === 0 ? "rgba(255,235,205,0.08)" : "rgba(18,9,3,0.12)";
-        ctx.fillRect(0, y + 4, 512, 60);
-      }
-      const tex = new THREE.CanvasTexture(c);
-      tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(rx, ry);
-      tex.colorSpace = THREE.SRGBColorSpace; return tex;
-    }
-
-    function makeTileTex(c1, c2, rx = 10, ry = 10) {
-      const c = document.createElement("canvas"); c.width = c.height = 256;
-      const ctx = c.getContext("2d");
-      ctx.fillStyle = c1; ctx.fillRect(0, 0, 256, 256);
-      ctx.fillStyle = c2; ctx.fillRect(0, 0, 128, 128); ctx.fillRect(128, 128, 128, 128);
-      ctx.strokeStyle = "rgba(0,0,0,0.14)"; ctx.lineWidth = 3;
-      ctx.strokeRect(0, 0, 128, 128); ctx.strokeRect(128, 128, 128, 128);
-      const tex = new THREE.CanvasTexture(c);
-      tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(rx, ry);
-      tex.colorSpace = THREE.SRGBColorSpace; return tex;
-    }
-
-    function makeGtagGrassTex(rx = 26, ry = 26) {
-      const c = document.createElement("canvas"); c.width = c.height = 256;
-      const ctx = c.getContext("2d");
-      ctx.fillStyle = "#3f9b47"; ctx.fillRect(0, 0, 256, 256);
-      const patches = ["#4eb354", "#328039", "#5ac45e", "#2b6e31"];
-      for (let y = 0; y < 256; y += 32) {
-        for (let x = 0; x < 256; x += 32) {
-          ctx.fillStyle = patches[(x + y) % patches.length];
-          ctx.fillRect(x + 2, y + 2, 28, 28);
-        }
-      }
-      ctx.strokeStyle = "rgba(18, 46, 22, 0.25)"; ctx.lineWidth = 2;
-      ctx.strokeRect(0, 0, 256, 256);
-      const tex = new THREE.CanvasTexture(c);
-      tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(rx, ry);
-      tex.colorSpace = THREE.SRGBColorSpace; return tex;
-    }
-
-    function makeBarkTex(rx = 2, ry = 4) {
-      const c = document.createElement("canvas"); c.width = c.height = 256;
-      const ctx = c.getContext("2d");
-      ctx.fillStyle = "#5c3a21"; ctx.fillRect(0, 0, 256, 256);
-      for (let x = 0; x < 256; x += 24) {
-        ctx.fillStyle = x % 48 === 0 ? "#472c18" : "#6e4629";
-        ctx.fillRect(x, 0, 14, 256);
-      }
-      const tex = new THREE.CanvasTexture(c);
-      tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(rx, ry);
-      tex.colorSpace = THREE.SRGBColorSpace; return tex;
-    }
-
-    function makeBannerTex(title, sub, bg = "#101b2e", accent = "#7cb0ff") {
-      const c = document.createElement("canvas"); c.width = 512; c.height = 160;
-      const ctx = c.getContext("2d");
-      ctx.fillStyle = bg; ctx.fillRect(0, 0, 512, 160);
-      ctx.strokeStyle = accent; ctx.lineWidth = 6; ctx.strokeRect(8, 8, 496, 144);
-      ctx.fillStyle = "#ffffff"; ctx.font = "bold 30px sans-serif"; ctx.fillText(title, 24, 66);
-      ctx.fillStyle = accent; ctx.font = "bold 18px monospace"; ctx.fillText(sub, 24, 114);
-      const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; return tex;
-    }
-
-    const matWoodFloor = new THREE.MeshStandardMaterial({ map: makePlankTex("#8a5c38", "#3b2210", 10, 10), roughness: 0.78 });
-    const matWoodWall  = new THREE.MeshStandardMaterial({ map: makePlankTex("#754b2c", "#2d190b", 8, 5), roughness: 0.84 });
-    const matTimber    = new THREE.MeshStandardMaterial({ color: 0x3b2313, roughness: 0.8 });
-    const matRugWarm   = new THREE.MeshStandardMaterial({ color: 0x9e3b33, roughness: 0.92 });
-    const matRugTeal   = new THREE.MeshStandardMaterial({ color: 0x266d73, roughness: 0.92 });
-    const matMallFloor = new THREE.MeshStandardMaterial({ map: makeTileTex("#e5ebf2", "#cdd7e3", 14, 12), roughness: 0.35, metalness: 0.08 });
-    const matMallWall  = new THREE.MeshStandardMaterial({ color: 0xf2f5fa, roughness: 0.65 });
-    const matMallTrim  = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.42, metalness: 0.28 });
-    const matGlass     = new THREE.MeshStandardMaterial({ color: 0xaee4ff, transparent: true, opacity: 0.3, roughness: 0.1, metalness: 0.12 });
-    const matDeckTile  = new THREE.MeshStandardMaterial({ map: makeTileTex("#cfe3f5", "#b4d2ed", 24, 24), roughness: 0.48 });
-    const matPoolRoof  = new THREE.MeshStandardMaterial({ color: 0x16243b, roughness: 0.7 });
-    const matWater     = new THREE.MeshStandardMaterial({ color: 0x12c8ff, emissive: 0x066894, emissiveIntensity: 0.5, transparent: true, opacity: 0.82, roughness: 0.12 });
-    const matGtagGrass = new THREE.MeshStandardMaterial({ map: makeGtagGrassTex(32, 32), roughness: 0.92 });
-    const matBark      = new THREE.MeshStandardMaterial({ map: makeBarkTex(2, 5), roughness: 0.9 });
-    const matLeaf      = new THREE.MeshStandardMaterial({ color: 0x3da348, roughness: 0.85 });
-
-    const matGlowOrb = new THREE.MeshStandardMaterial({
-      color: state.glowHex, emissive: state.glowHex, emissiveIntensity: 1.35, roughness: 0.18, metalness: 0.05
-    });
-
-    const wallBoxes = [];
-    const floorSurfaces = [];
-    const ramps = [];
-    const mirrors = [];
-    const slideTriggers = [];
-    const animatedProps = [];
-    const cosmeticStands = [];
-
-    function addWallBox(minX, minY, minZ, maxX, maxY, maxZ) {
-      wallBoxes.push({ minX, minY, minZ, maxX, maxY, maxZ });
-    }
-    function addFloor(minX, maxX, minZ, maxZ, y, kind = "wood") {
-      floorSurfaces.push({ minX, maxX, minZ, maxZ, y, kind });
-    }
-    function addBox(w, h, d, x, y, z, mat, solid = true, walkableTop = false, kind = "wood") {
-      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
-      m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; scene.add(m);
-      if (solid) addWallBox(x - w * 0.5, y - h * 0.5, z - d * 0.5, x + w * 0.5, y + h * 0.5, z + d * 0.5);
-      if (walkableTop) addFloor(x - w * 0.5, x + w * 0.5, z - d * 0.5, z + d * 0.5, y + h * 0.5, kind);
-      return m;
-    }
-
-    function addStaircase(x, z, width, length, y0, y1, dirAxis = "z", dirSign = 1, steps = 16, mat = matTimber) {
-      const stepH = (y1 - y0) / steps; const stepL = length / steps;
-      for (let i = 0; i < steps; i++) {
-        const sy = y0 + stepH * (i + 0.5);
-        const offset = -length * 0.5 + stepL * (i + 0.5);
-        const sx = dirAxis === "x" ? x + offset * dirSign : x;
-        const sz = dirAxis === "z" ? z + offset * dirSign : z;
-        const bw = dirAxis === "x" ? stepL + 0.04 : width;
-        const bd = dirAxis === "z" ? stepL + 0.04 : width;
-        const m = new THREE.Mesh(new THREE.BoxGeometry(bw, stepH, bd), mat);
-        m.position.set(sx, sy, sz); m.castShadow = true; m.receiveShadow = true; scene.add(m);
-      }
-      if (dirAxis === "z") {
-        const minZ = z - length * 0.5, maxZ = z + length * 0.5;
-        ramps.push({ minX: x - width * 0.5, maxX: x + width * 0.5, minZ, maxZ, axis: "z",
-          startCoord: dirSign > 0 ? minZ : maxZ, endCoord: dirSign > 0 ? maxZ : minZ, startY: y0, endY: y1 });
-      } else {
-        const minX = x - length * 0.5, maxX = x + length * 0.5;
-        ramps.push({ minX, maxX, minZ: z - width * 0.5, maxZ: z + width * 0.5, axis: "x",
-          startCoord: dirSign > 0 ? minX : maxX, endCoord: dirSign > 0 ? maxX : minX, startY: y0, endY: y1 });
-      }
-    }
-
-    function addMirror(w, h, x, y, z, rotY) {
-      const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = rotY;
-      g.add(new THREE.Mesh(new THREE.BoxGeometry(w + 0.28, h + 0.28, 0.14), matTimber));
-      const reflector = new Reflector(new THREE.PlaneGeometry(w, h), {
-        clipBias: 0.003, textureWidth: 384, textureHeight: 384, color: 0xc2d2e8
-      });
-      reflector.camera.layers.enable(1); reflector.position.z = 0.08; g.add(reflector);
-      scene.add(g); mirrors.push(reflector);
-    }
-
-    function addSign(w, h, x, y, z, rotY, title, sub, bg = "#101b2e", accent = "#7cb0ff") {
-      const m = new THREE.Mesh(
-        new THREE.PlaneGeometry(w, h),
-        new THREE.MeshBasicMaterial({ map: makeBannerTex(title, sub, bg, accent) })
-      );
-      m.position.set(x, y, z); m.rotation.y = rotY; scene.add(m);
-    }
-
-    // 1. MASSIVE CABIN + 2F HQ PC RIG
-    function buildMassiveCabin() {
-      const W = 36, D = 36, H1 = 4.8, H2 = 4.8, totalH = H1 + H2;
-      addBox(W, 0.4, D, 0, -0.2, 0, matWoodFloor, false, true, "wood");
-      addBox(W + 1.0, 0.5, D + 1.0, 0, totalH + 0.25, 0, matTimber, false, false);
-
-      addBox(W, totalH, 0.6, 0, totalH * 0.5, -18, matWoodWall, true);
-      addBox(W, totalH, 0.6, 0, totalH * 0.5,  18, matWoodWall, true);
-      addBox(0.6, totalH, D, -18, totalH * 0.5, 0, matWoodWall, true);
-      addBox(0.6, totalH, 15.5, 18, totalH * 0.5, -10.25, matWoodWall, true);
-      addBox(0.6, totalH, 15.5, 18, totalH * 0.5,  10.25, matWoodWall, true);
-      addBox(0.6, totalH - 4.0, 5.0, 18, 4.0 + (totalH - 4.0) * 0.5, 0, matTimber, true);
-
-      addBox(27, 0.36, D, -4.5, H1 - 0.18, 0, matWoodFloor, true, true, "wood");
-      addBox(0.24, 1.05, 14.5, 8.85, H1 + 0.52, -10.5, matTimber, true);
-      addBox(0.24, 1.05, 14.5, 8.85, H1 + 0.52,  10.5, matTimber, true);
-      addBox(8.6, 0.36, 6.5, 13.4, H1 - 0.18, 6.5, matWoodFloor, true, true, "wood");
-      addStaircase(13.4, -2.5, 4.2, 11.5, 0, H1, "z", 1, 18, matTimber);
-
-      for (const px of [-9, 0, 8.8]) for (const pz of [-9, 9]) addBox(0.6, totalH, 0.6, px, totalH * 0.5, pz, matTimber, true);
-
-      addBox(10.5, 0.04, 7.5, -5.5, 0.02, 0, matRugWarm, false);
-      addBox(7.5, 0.04, 6.0,   3.5, 0.02, -9.5, matRugTeal, false);
-
-      const matStone = new THREE.MeshStandardMaterial({ color: 0x57606e, roughness: 0.9 });
-      addBox(5.2, 4.2, 1.4, -5, 2.1, 17.0, matStone, true);
-      addBox(5.8, 0.35, 1.8, -5, 0.18, 16.6, matStone, true, true, "stone");
-      const fireGlow = new THREE.PointLight(0xff7d38, 3.8, 26);
-      fireGlow.position.set(-5, 1.9, 15.0); scene.add(fireGlow);
-      animatedProps.push({ type: "flicker", light: fireGlow, base: 3.8 });
-
-      const matCouch = new THREE.MeshStandardMaterial({ color: 0x3b4d6b, roughness: 0.85 });
-      addBox(5.4, 0.65, 1.3, -5, 0.33, 10.5, matCouch, true, true, "wood");
-      addBox(5.4, 0.75, 0.3, -5, 0.95, 10.0, matCouch, true);
-      addBox(3.0, 0.45, 1.5, -5, 0.23, 13.0, matTimber, true, true, "wood");
-
-      addMirror(3.6, 2.6, -17.6, 1.7, 0, Math.PI * 0.5);
-      addSign(4.2, 1.1, 17.6, 3.1, 0, -Math.PI * 0.5, "GLASS SKYWAY HALL ->", "TO 2-STORY MALL & WATERPARK", "#101b2e", "#7cb0ff");
-
-      addBox(11.0, 0.04, 8.5, -6.0, H1 + 0.02, -5.0, matRugTeal, false);
-      const deskX = -12.0, deskZ = -14.5;
-      addBox(4.4, 0.14, 1.45, deskX, H1 + 0.92, deskZ, matMallTrim, true, true, "wood");
-      addBox(0.16, 0.92, 1.3, deskX - 2.0, H1 + 0.46, deskZ, matMallTrim, true);
-      addBox(0.16, 0.92, 1.3, deskX + 2.0, H1 + 0.46, deskZ, matMallTrim, true);
-      addBox(0.42, 0.92, 0.95, deskX + 1.65, H1 + 1.45, deskZ, matMallTrim, false);
-      const monMat = new THREE.MeshStandardMaterial({ color: 0x0b1220, emissive: 0x1d4ed8, emissiveIntensity: 0.45, roughness: 0.2 });
-      addBox(1.75, 0.98, 0.08, deskX - 0.55, H1 + 1.55, deskZ - 0.2, monMat, false);
-      addBox(1.25, 0.85, 0.08, deskX + 0.85, H1 + 1.52, deskZ - 0.1, monMat, false);
-      const chairMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.55 });
-      addBox(0.95, 0.14, 0.95, deskX, H1 + 0.62, deskZ + 1.45, chairMat, false);
-      addBox(0.92, 1.15, 0.14, deskX, H1 + 1.22, deskZ + 1.9, chairMat, false);
-      addBox(0.14, 0.85, 0.14, deskX, H1 + 0.28, deskZ + 1.45, matMallTrim, false);
-
-      addSign(3.6, 1.2, deskX, H1 + 2.55, deskZ - 0.35, 0, "CRAZE OS // PRO RIG", "PRESS [C] TO SIT · SWAP STAR OS", "#091524", "#ffd166");
-      addMirror(3.6, 2.5, -17.6, H1 + 1.7, 7.5, Math.PI * 0.5);
-    }
-
-    // 2. GLASS SKYWAY HALL
-    function buildModeledHallway() {
-      const x0 = 18, x1 = 66, len = x1 - x0, cx = (x0 + x1) * 0.5, w = 7.6, h = 4.6;
-      addBox(len, 0.4, w, cx, -0.2, 0, matMallFloor, false, true, "tile");
-      addBox(len - 2, 0.03, 2.4, cx, 0.015, 0, matRugTeal, false);
-      addBox(len, 0.3, w + 0.6, cx, h + 0.15, 0, matGlass, false);
-      addBox(len, 0.9, 0.35, cx, 0.45, -w * 0.5, matMallTrim, true);
-      addBox(len, 0.9, 0.35, cx, 0.45,  w * 0.5, matMallTrim, true);
-      addBox(len, h - 0.9, 0.25, cx, 0.9 + (h - 0.9) * 0.5, -w * 0.5, matGlass, true);
-      addBox(len, h - 0.9, 0.25, cx, 0.9 + (h - 0.9) * 0.5,  w * 0.5, matGlass, true);
-      const matStrip = new THREE.MeshBasicMaterial({ color: 0x8be9fd });
-      for (let rx = 22; rx <= 62; rx += 8) {
-        addBox(0.45, h, 0.45, rx, h * 0.5, -w * 0.5 + 0.12, matMallTrim, false);
-        addBox(0.45, h, 0.45, rx, h * 0.5,  w * 0.5 - 0.12, matMallTrim, false);
-        const bar = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.08, w - 1.4), matStrip);
-        bar.position.set(rx, h - 0.3, 0); scene.add(bar);
-      }
-      addSign(4.2, 1.0, 65.6, 3.3, 0, -Math.PI * 0.5, "WELCOME TO CRAZE MALL", "SHOP STAIRS -> FOREST TAG JUMP", "#101b2e", "#6ee7b7");
-    }
-
-    // 3. 2-STORY MALL + SHOP STAIRWAY TO FOREST JUMP BALCONY
-    function buildTwoStoryMall() {
-      const x0 = 66, x1 = 122, cx = (x0 + x1) * 0.5, W = x1 - x0, D = 56, H1 = 5.2, totalH = H1 * 2;
-      addBox(W, 0.4, D, cx, -0.2, 0, matMallFloor, false, true, "tile");
-      addBox(W + 1.0, 0.5, D + 1.0, cx, totalH + 0.25, 0, matMallTrim, false, false);
-      addBox(0.6, totalH, 24.2, x0, totalH * 0.5, -15.9, matMallWall, true);
-      addBox(0.6, totalH, 24.2, x0, totalH * 0.5,  15.9, matMallWall, true);
-      addBox(0.6, totalH, 23, x1, totalH * 0.5, -16.5, matMallWall, true);
-      addBox(0.6, totalH, 23, x1, totalH * 0.5,  16.5, matMallWall, true);
-      addBox(W, totalH, 0.6, cx, totalH * 0.5, -28, matMallWall, true);
-      addBox(W, totalH, 0.6, cx, totalH * 0.5,  28, matMallWall, true);
-      addBox(W, 0.38, 15, cx, H1 - 0.19, -20.5, matMallFloor, true, true, "tile");
-      addBox(W, 0.38, 15, cx, H1 - 0.19,  20.5, matMallFloor, true, true, "tile");
-      addBox(14, 0.38, 26, 73,  H1 - 0.19, 0, matMallFloor, true, true, "tile");
-      addBox(14, 0.38, 26, 115, H1 - 0.19, 0, matMallFloor, true, true, "tile");
-      addStaircase(cx - 5, -7.2, 4.4, 11.2, 0, H1, "z", -1, 18, matMallTrim);
-      addStaircase(cx + 5,  7.2, 4.4, 11.2, 0, H1, "z",  1, 18, matMallTrim);
-
-      addBox(14, 0.35, 10, 94, 0.18, 22, matWoodFloor, false, true, "wood");
-      addStaircase(90, 21.5, 3.6, 9.5, 0, 5.2, "x", 1, 16, matTimber);
-      addBox(12, 0.4, 9, 103, 5.2, 22, matTimber, true, true, "wood");
-      addSign(5.4, 1.2, 94, 2.7, 17.5, 0, "FOREST SHOP STAIRS", "CLIMB UP & JUMP TO FOREST TAG", "#13301c", "#6ee7b7");
-
-      const glowColors = [
-        { name: "Electric Cyan", hex: "#66d9ff" }, { name: "Solar Gold", hex: "#ffd166" },
-        { name: "Neon Lime", hex: "#6ee7b7" }, { name: "Plasma Pink", hex: "#ff6bcb" },
-        { name: "Hyper Violet", hex: "#b388ff" }, { name: "Pure White", hex: "#ffffff" }
-      ];
-      glowColors.forEach((c, i) => {
-        const px = 74.5 + i * 2.2, pz = -20.5;
-        addBox(0.9, 0.85, 0.9, px, 0.42, pz, matMallTrim, true);
-        const orb = new THREE.Mesh(
-          new THREE.SphereGeometry(0.32, 16, 14),
-          new THREE.MeshStandardMaterial({ color: c.hex, emissive: c.hex, emissiveIntensity: 1.2, roughness: 0.2 })
-        );
-        orb.position.set(px, 1.25, pz); scene.add(orb);
-        cosmeticStands.push({ mesh: orb, item: c, baseY: 1.25, phase: i });
-      });
-      addMirror(4.6, 2.9, 66.4, 1.85, -13.5, Math.PI * 0.5);
-      addSign(7.4, 1.6, 121.6, 3.7, 0, -Math.PI * 0.5, "INDOOR WATERPARK ->", "UPGRADED DOME · 3 SLIDES · WAVE POOL", "#07283d", "#38bdf8");
-    }
-
-    // 4. UPGRADED INDOOR WATERPARK
-    const poolRipples = [];
-    function buildIndoorWaterpark() {
-      const x0 = 122, x1 = 242, cx = (x0 + x1) * 0.5, W = x1 - x0, D = 120, roofH = 26.0;
-      addBox(W, 0.4, D, cx, -0.2, 0, matDeckTile, false, true, "tile");
-      addBox(0.8, roofH, 55, x0, roofH * 0.5, -32.5, matMallTrim, true);
-      addBox(0.8, roofH, 55, x0, roofH * 0.5,  32.5, matMallTrim, true);
-      addBox(W, roofH, 0.8, cx, roofH * 0.5, -60, matMallTrim, true);
-      addBox(W, roofH, 0.8, cx, roofH * 0.5,  60, matMallTrim, true);
-      addBox(0.8, roofH, D, x1, roofH * 0.5, 0, matMallTrim, true);
-      addBox(W, 0.6, 26, cx, roofH + 0.3, -47, matPoolRoof, false);
-      addBox(W, 0.6, 26, cx, roofH + 0.3,  47, matPoolRoof, false);
-      addBox(W, 0.35, 68, cx, roofH + 0.15, 0, matGlass, false);
-
-      const archMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
-      for (let ax = 136; ax <= 228; ax += 23) {
-        const arch = new THREE.Mesh(new THREE.TorusGeometry(28, 0.45, 10, 36, Math.PI), archMat);
-        arch.position.set(ax, 0, 0); arch.rotation.y = Math.PI * 0.5; scene.add(arch);
-      }
-
-      const wavePool = addBox(54, 0.24, 42, 163, 0.12, -30, matWater, false);
-      animatedProps.push({ type: "wave", mesh: wavePool, baseY: 0.12 });
-      for (let i = 0; i < 6; i++) {
-        const ring = new THREE.Mesh(
-          new THREE.RingGeometry(1.4 + i * 1.1, 1.7 + i * 1.1, 28),
-          new THREE.MeshBasicMaterial({ color: 0xbef2fe, side: THREE.DoubleSide, transparent: true, opacity: 0.35 })
-        );
-        ring.rotation.x = -Math.PI * 0.5;
-        ring.position.set(163, 0.27, -30);
-        scene.add(ring);
-        poolRipples.push({ ring, baseScale: 1 + i * 0.22, phase: i * 0.9 });
-      }
-
-      const loungerMat = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.65 });
-      for (let lz = -46; lz <= -14; lz += 8) {
-        addBox(2.2, 0.35, 1.0, 196, 0.18, lz, loungerMat, false);
-      }
-
-      const towerX = 224, towerZ = 0, topY = 17.5;
-      addBox(14, 0.4, 18, towerX, 0.2, towerZ, matMallTrim, false, true, "tile");
-      addBox(13, 0.36, 17, towerX, 8.8, towerZ, matMallTrim, true, true, "tile");
-      addBox(13, 0.36, 17, towerX, topY, towerZ, matMallTrim, true, true, "tile");
-      addStaircase(towerX - 3.4, towerZ, 3.4, 13.0, 0, 8.8, "z", 1, 18, matWoodFloor);
-      addStaircase(towerX + 3.4, towerZ, 3.4, 13.0, 8.8, topY, "z", -1, 18, matWoodFloor);
-
-      function createWaterSlide(name, points, colorHex, triggerPos) {
-        const curve = new THREE.CatmullRomCurve3(points);
-        const mesh = new THREE.Mesh(
-          new THREE.TubeGeometry(curve, 64, 1.15, 14, false),
-          new THREE.MeshStandardMaterial({ color: colorHex, emissive: colorHex, emissiveIntensity: 0.25, roughness: 0.18, side: THREE.DoubleSide })
-        );
-        mesh.castShadow = true; scene.add(mesh);
-        const ring = new THREE.Mesh(new THREE.TorusGeometry(1.25, 0.16, 10, 24), new THREE.MeshBasicMaterial({ color: 0xffffff }));
-        ring.position.copy(triggerPos).add(new THREE.Vector3(0, 1.1, 0)); ring.rotation.y = Math.PI * 0.5; scene.add(ring);
-        slideTriggers.push({ name, pos: triggerPos, radius: 2.0, curve });
-      }
-      createWaterSlide("Blue Blaster", [
-        new THREE.Vector3(218, 17.8, -6.0), new THREE.Vector3(204, 13.8, -14), new THREE.Vector3(190, 9.2, -5),
-        new THREE.Vector3(176, 4.8, -14), new THREE.Vector3(163, 1.4, -12), new THREE.Vector3(156, 0.35, -14)
-      ], 0x1d9bf0, new THREE.Vector3(218, 17.5, -6.0));
-      createWaterSlide("Sunset Speed Drop", [
-        new THREE.Vector3(218, 17.8, 6.0), new THREE.Vector3(204, 11.8, 8.0), new THREE.Vector3(188, 6.2, 6.5),
-        new THREE.Vector3(170, 1.6, 5.5), new THREE.Vector3(154, 0.35, 5.5)
-      ], 0xff6b4a, new THREE.Vector3(218, 17.5, 6.0));
-      createWaterSlide("Neon Twister", [
-        new THREE.Vector3(218, 9.1, 0), new THREE.Vector3(205, 7.2, 16), new THREE.Vector3(189, 4.5, 22),
-        new THREE.Vector3(174, 1.5, 16), new THREE.Vector3(164, 0.35, 12)
-      ], 0x22c55e, new THREE.Vector3(218, 8.8, 0));
-    }
-
-    // 5. MASSIVE SUNNY GORILLA TAG FOREST MAP
-    function buildGorillaTagForest() {
-      const ground = new THREE.Mesh(new THREE.BoxGeometry(560, 1.2, 560), matGtagGrass);
-      ground.position.set(210, -0.95, 0);
-      ground.receiveShadow = true;
-      scene.add(ground);
-      addFloor(-120, 480, -260, 260, -0.35, "grass");
-
-      const sunOrb = new THREE.Mesh(new THREE.SphereGeometry(14, 24, 20), new THREE.MeshBasicMaterial({ color: 0xfff3a1 }));
-      sunOrb.position.set(340, 110, -90);
-      scene.add(sunOrb);
-
-      for (let z = -140; z <= 140; z += 28) {
-        addBox(3.5, 18, 3.5, 395, 9, z, matBark, true);
-      }
-      for (let x = 246; x <= 395; x += 28) {
-        addBox(3.5, 18, 3.5, x, 9, -145, matBark, true);
-        addBox(3.5, 18, 3.5, x, 9,  145, matBark, true);
-      }
-
-      const treeSpots = [
-        [274, -22, 11], [296, 36, 14], [312, -52, 16], [332, 12, 13],
-        [348, -18, 17], [362, 54, 15], [374, -68, 18], [285, -78, 12]
-      ];
-      treeSpots.forEach(([tx, tz, th], idx) => {
-        addBox(3.4, th, 3.4, tx, th * 0.5 - 0.35, tz, matBark, true);
-        const deckW = 8.5 + (idx % 3) * 2.2;
-        addBox(deckW, 0.7, deckW, tx, th - 0.35, tz, matWoodFloor, true, true, "wood");
-        const canopy = new THREE.Mesh(new THREE.DodecahedronGeometry(6.4 + (idx % 2) * 1.8, 0), matLeaf);
-        canopy.position.set(tx, th + 4.8, tz);
-        canopy.castShadow = true;
-        scene.add(canopy);
-      });
-
-      addBox(24, 0.5, 2.8, 285, 10.6, 7, matTimber, true, true, "wood");
-      addBox(22, 0.5, 2.8, 322, 12.6, -3, matTimber, true, true, "wood");
-      addBox(26, 0.5, 2.8, 355, 14.6, 18, matTimber, true, true, "wood");
-
-      addStaircase(262, 14, 4.0, 9.0, -0.35, 5.5, "x", 1, 12, matBark);
-      addSign(9.0, 2.0, 258, 4.2, 22, -Math.PI * 0.5, "GORILLA TAG FOREST", "PRESS [T] OR TOUCH TO TAG · CLIMB TREES", "#14532d", "#fde047");
-    }
-
-    buildMassiveCabin();
-    buildModeledHallway();
-    buildTwoStoryMall();
-    buildIndoorWaterpark();
-    buildGorillaTagForest();
-
-    // CIRCLE HANDS + VR POINTER RAYS + TAG RING
-    function createCircleHand() {
+    // Ball-with-a-ball-head avatar (visible in VR/mirrors or remote peers)
+    function makeBallAvatar(hex = 0x66d9ff) {
       const g = new THREE.Group();
-      g.add(new THREE.Mesh(new THREE.SphereGeometry(0.115, 18, 16), matGlowOrb));
-      scene.add(g);
-      return g;
-    }
-    const pcHandL = createCircleHand();
-    const pcHandR = createCircleHand();
-
-    const itRing = new THREE.Mesh(
-      new THREE.TorusGeometry(0.46, 0.055, 12, 32),
-      new THREE.MeshBasicMaterial({ color: 0xff4d4d })
-    );
-    itRing.rotation.x = Math.PI * 0.5;
-    itRing.visible = false;
-    scene.add(itRing);
-
-    function makePointerRay() {
-      const pts = [new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 0, -4.5)];
-      const line = new THREE.Line(
-        new THREE.BufferGeometry().setFromPoints(pts),
-        new THREE.LineBasicMaterial({ color: 0x7cb0ff })
-      );
-      const tip = new THREE.Mesh(new THREE.SphereGeometry(0.03, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffffff }));
-      tip.position.set(0, 0, -4.5);
-      line.add(tip);
-      return line;
+      const mat = new THREE.MeshStandardMaterial({ color: hex, emissive: hex, emissiveIntensity: 0.45, roughness: 0.25 });
+      const body = new THREE.Mesh(new THREE.SphereGeometry(0.32, 18, 14), mat);
+      body.position.y = 0.34;
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.25, 18, 14), mat);
+      head.position.y = 0.84;
+      const eyeMat = new THREE.MeshBasicMaterial({ color: 0x0b1220 });
+      const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 8), eyeMat);
+      const eyeR = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 8), eyeMat);
+      eyeL.position.set(-0.08, 0.87, -0.23);
+      eyeR.position.set( 0.08, 0.87, -0.23);
+      const handL = new THREE.Mesh(new THREE.SphereGeometry(0.12, 14, 12), mat);
+      const handR = new THREE.Mesh(new THREE.SphereGeometry(0.12, 14, 12), mat);
+      handL.position.set(-0.36, 0.36, -0.25);
+      handR.position.set( 0.36, 0.36, -0.25);
+      g.add(body, head, eyeL, eyeR, handL, handR);
+      return { group: g, handL, handR, mat };
     }
 
-    const vrOrbL = new THREE.Mesh(new THREE.SphereGeometry(0.095, 16, 14), matGlowOrb);
-    const vrOrbR = new THREE.Mesh(new THREE.SphereGeometry(0.095, 16, 14), matGlowOrb);
-    const vrRayL = makePointerRay();
-    const vrRayR = makePointerRay();
+    const localHands = {
+      l: new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 12), new THREE.MeshStandardMaterial({ color: 0x66d9ff, emissive: 0x38bdf8, emissiveIntensity: 0.7 })),
+      r: new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 12), new THREE.MeshStandardMaterial({ color: 0x66d9ff, emissive: 0x38bdf8, emissiveIntensity: 0.7 }))
+    };
+    scene.add(localHands.l, localHands.r);
 
-    const controllerModelFactory = new XRControllerModelFactory();
-    const ctrl0 = renderer.xr.getController(0);
-    const ctrl1 = renderer.xr.getController(1);
-    const grip0 = renderer.xr.getControllerGrip(0);
-    const grip1 = renderer.xr.getControllerGrip(1);
-    grip0.add(controllerModelFactory.createControllerModel(grip0));
-    grip1.add(controllerModelFactory.createControllerModel(grip1));
-    ctrl0.add(vrOrbL, vrRayL);
-    ctrl1.add(vrOrbR, vrRayR);
-    viewOffset.add(ctrl0, ctrl1, grip0, grip1);
+    // VR controllers
+    const ctrlModelFactory = new XRControllerModelFactory();
+    const ctrlL = renderer.xr.getController(0);
+    const ctrlR = renderer.xr.getController(1);
+    const gripL = renderer.xr.getControllerGrip(0);
+    const gripR = renderer.xr.getControllerGrip(1);
+    gripL.add(ctrlModelFactory.createControllerModel(gripL));
+    gripR.add(ctrlModelFactory.createControllerModel(gripR));
+    rig.add(ctrlL, ctrlR, gripL, gripR);
 
-    const mirrorAvatar = (() => {
-      const g = new THREE.Group();
-      const headBall = new THREE.Mesh(new THREE.SphereGeometry(0.26, 22, 18), matGlowOrb);
-      headBall.position.set(0, 0.78, 0); g.add(headBall);
-      const hL = new THREE.Mesh(new THREE.SphereGeometry(0.115, 16, 14), matGlowOrb); hL.position.set(-0.32, 0.42, -0.25); g.add(hL);
-      const hR = new THREE.Mesh(new THREE.SphereGeometry(0.115, 16, 14), matGlowOrb); hR.position.set(0.32, 0.42, -0.25); g.add(hR);
-      g.traverse((o) => o.layers.set(1));
-      scene.add(g); return g;
-    })();
+    // World Save State (Seed + Player Edits)
+    let worldSeed = 1337;
+    const edits = new Map(); // "x,y,z" -> type | null (null = broken)
+    let selectedBlock = "grass";
 
-    function setGlowColor(hex) {
-      state.glowHex = hex;
-      matGlowOrb.color.set(hex);
-      matGlowOrb.emissive.set(hex);
-    }
+    function keyXYZ(x, y, z) { return `${x},${y},${z}`; }
 
-    function updateTagUI() {
-      const badge = document.getElementById("tagBadge");
-      badge.textContent = state.isIt ? "IT (TAGGER)" : "RUNNER";
-      badge.classList.toggle("it", state.isIt);
-      itRing.visible = state.isIt;
-    }
-
-    // =========================================================================
-    // P2P SYNC: BroadcastChannel (instant) + PeerJS (guarded) + Manual WebRTC SDP
-    // =========================================================================
-    const remotePlayers = new Map();
-    let peer = null;
-    const dataConns = new Map();
-    const p2pStatusBanner = document.getElementById("p2pStatusBanner");
-    const peerListLog = document.getElementById("peerListLog");
-    const osNetStatus = document.getElementById("osNetStatus");
-    const clientInstanceId = `CRZ-${Math.random().toString(36).slice(2, 8)}`;
-
-    let bcChannel = null;
-    try {
-      bcChannel = new BroadcastChannel("craze-runners-global-p2p");
-      bcChannel.onmessage = (ev) => {
-        const msg = ev.data;
-        if (!msg || msg.fromInstance === clientInstanceId) return;
-        handleIncomingNetMessage(msg);
-      };
-    } catch {}
-
-    // Manual WebRTC SDP fallback peers
-    const manualPCs = [];
-    const manualChannels = [];
-    function attachDataChannel(dc) {
-      manualChannels.push(dc);
-      dc.onmessage = (ev) => {
-        try { handleIncomingNetMessage(JSON.parse(ev.data)); } catch {}
-      };
-    }
-
-    function makeNameTagSprite(text) {
-      const div = document.createElement("div");
-      div.style.cssText = "padding:3px 8px;border-radius:999px;background:rgba(9,15,28,0.85);color:#fff;font:700 11px sans-serif;border:1px solid rgba(158,194,255,0.4);white-space:nowrap;pointer-events:none;";
-      div.textContent = text;
-      const obj = new CSS3DObject(div);
-      obj.scale.set(0.004, 0.004, 0.004);
-      cssScene.add(obj);
-      return { div, obj };
-    }
-
-    function ensureRemotePlayer(id, name = id, glow = "#ffd166", isIt = false) {
-      if (remotePlayers.has(id)) return remotePlayers.get(id);
-      const group = new THREE.Group();
-      const mat = new THREE.MeshStandardMaterial({ color: glow, emissive: glow, emissiveIntensity: isIt ? 1.8 : 0.9, roughness: 0.25 });
-      const head = new THREE.Mesh(new THREE.SphereGeometry(0.28, 18, 16), mat);
-      head.position.y = 0.82;
-      group.add(head);
-      const handL = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 12), mat);
-      handL.position.set(-0.32, 0.45, -0.2);
-      const handR = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 12), mat);
-      handR.position.set(0.32, 0.45, -0.2);
-      group.add(handL, handR);
-      scene.add(group);
-      const tag = makeNameTagSprite(name);
-      const entry = { group, mat, tag, data: { x: 0, y: 0, z: 0, yaw: 0, glow, name, isIt, lastSeen: performance.now() } };
-      remotePlayers.set(id, entry);
-      refreshPeerListUI();
-      return entry;
-    }
-
-    function removeRemotePlayer(id) {
-      const entry = remotePlayers.get(id);
-      if (!entry) return;
-      scene.remove(entry.group);
-      cssScene.remove(entry.tag.obj);
-      remotePlayers.delete(id);
-      refreshPeerListUI();
-    }
-
-    function refreshPeerListUI() {
-      const peers = [state.slotId, ...Array.from(remotePlayers.keys())];
-      peerListLog.textContent = `Active Peers (${peers.length}): ${peers.join(", ")}`;
-    }
-
-    function handleIncomingNetMessage(msg) {
-      if (!msg || typeof msg !== "object") return;
-      const senderKey = msg.fromInstance || msg.slotId;
-      if (msg.type === "state") {
-        const rp = ensureRemotePlayer(senderKey, msg.name || msg.slotId || senderKey, msg.glow, msg.isIt);
-        rp.data.x = msg.x; rp.data.y = msg.y; rp.data.z = msg.z; rp.data.yaw = msg.yaw;
-        rp.data.glow = msg.glow; rp.data.name = msg.name || msg.slotId || senderKey;
-        rp.data.isIt = Boolean(msg.isIt);
-        rp.data.lastSeen = performance.now();
-        rp.mat.color.set(rp.data.glow);
-        rp.mat.emissive.set(rp.data.isIt ? "#ff3b3b" : rp.data.glow);
-        rp.tag.div.textContent = `${rp.data.name}${rp.data.isIt ? " [IT]" : ""}`;
-      } else if (msg.type === "tagPass" && (msg.targetInstance === clientInstanceId || msg.targetSlot === state.slotId)) {
-        state.isIt = true;
-        state.tagCooldown = 2.0;
-        updateTagUI();
-        toast(`${msg.fromName} TAGGED YOU! You are IT!`);
-      }
-    }
-
-    function broadcastNet(payload) {
-      const full = { ...payload, fromInstance: clientInstanceId };
-      if (bcChannel) {
-        try { bcChannel.postMessage(full); } catch {}
-      }
-      for (const [, conn] of dataConns.entries()) {
-        if (conn && conn.open) {
-          try { conn.send(full); } catch {}
-        }
-      }
-      const raw = JSON.stringify(full);
-      for (const dc of manualChannels) {
-        if (dc.readyState === "open") {
-          try { dc.send(raw); } catch {}
-        }
-      }
-    }
-
-    function connectToPeer(targetId) {
-      if (!peer || targetId === state.slotId || dataConns.has(targetId)) return;
+    function saveWorld() {
       try {
-        const conn = peer.connect(targetId, { reliable: false });
-        attachConn(conn);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          seed: worldSeed,
+          edits: Array.from(edits.entries())
+        }));
       } catch {}
     }
 
-    function attachConn(conn) {
-      if (!conn) return;
-      conn.on("open", () => {
-        dataConns.set(conn.peer, conn);
-        ensureRemotePlayer(conn.peer, conn.peer);
-        conn.send({ type: "hello", fromInstance: clientInstanceId, slotId: state.slotId, name: state.playerName, glow: state.glowHex, isIt: state.isIt });
-      });
-      conn.on("data", (msg) => handleIncomingNetMessage(msg));
-      conn.on("close", () => { dataConns.delete(conn.peer); removeRemotePlayer(conn.peer); });
-      conn.on("error", () => { dataConns.delete(conn.peer); });
-    }
-
-    let peerDisabledBySecurity = false;
-    function startGlobalP2P() {
-      if (peer) {
-        try { peer.destroy(); } catch {}
-        peer = null;
-        dataConns.clear();
-      }
-      if (peerDisabledBySecurity || typeof window.Peer !== "function") {
-        p2pStatusBanner.textContent = "BROADCAST + WEBRTC SDP ACTIVE (PeerJS blocked)";
-        osNetStatus.textContent = "Broadcast/SDP";
-        refreshPeerListUI();
-        return;
-      }
-      const suffix = (document.getElementById("joinCodeInput").value || "").trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "") || "GLOBAL";
-      const prefix = `CRZ-${suffix}-Tester-`;
-      let attempt = 1;
-
-      function tryClaimSlot() {
-        if (peerDisabledBySecurity) return;
-        const candidateSlot = `Tester-${attempt}`;
-        const peerId = `${prefix}${attempt}`;
-        let p;
-        try {
-          p = new window.Peer(peerId, { debug: 0 });
-        } catch {
-          peerDisabledBySecurity = true;
-          p2pStatusBanner.textContent = "BROADCAST + WEBRTC SDP ACTIVE";
-          osNetStatus.textContent = "Broadcast/SDP";
-          return;
-        }
-        peer = p;
-
-        p.on("open", () => {
-          state.slotId = candidateSlot;
-          state.playerName = candidateSlot;
-          document.getElementById("nameInput").value = candidateSlot;
-          document.getElementById("playerBadge").textContent = candidateSlot;
-          document.getElementById("pcUserLabel").textContent = candidateSlot.toUpperCase();
-          document.getElementById("osOperatorName").textContent = candidateSlot;
-          p2pStatusBanner.textContent = `CONNECTED · P2P ${suffix} + BROADCAST`;
-          osNetStatus.textContent = `P2P ${candidateSlot}`;
-          refreshPeerListUI();
-          for (let i = 1; i <= 12; i++) {
-            if (i !== attempt) connectToPeer(`${prefix}${i}`);
-          }
-        });
-
-        p.on("connection", (conn) => attachConn(conn));
-
-        p.on("error", (err) => {
-          const msg = String(err?.message || "");
-          if (msg.includes("SecurityError") || msg.includes("WebSocket")) {
-            peerDisabledBySecurity = true;
-            try { p.destroy(); } catch {}
-            peer = null;
-            p2pStatusBanner.textContent = "BROADCAST + WEBRTC SDP ACTIVE (Sandbox Guard)";
-            osNetStatus.textContent = "Broadcast/SDP";
-            return;
-          }
-          if (err && err.type === "unavailable-id" && attempt < 20) {
-            attempt += 1;
-            try { p.destroy(); } catch {}
-            setTimeout(tryClaimSlot, 120);
-          }
-        });
-      }
-      tryClaimSlot();
-    }
-
-    // Suppress sandbox SecurityError from PeerJS WebSocket retries
-    window.addEventListener("error", (e) => {
-      const m = String(e?.message || "");
-      if (m.includes("SecurityError") && (m.includes("0.peerjs.com") || m.includes("WebSocket"))) {
-        peerDisabledBySecurity = true;
-        if (peer) { try { peer.destroy(); } catch {} peer = null; }
-        e.preventDefault();
-      }
-    }, true);
-
-    startGlobalP2P();
-
-    // Manual WebRTC Offer/Answer SDP fallback
-    const sdpBox = document.getElementById("sdpBox");
-    document.getElementById("createOfferBtn").onclick = async () => {
-      const pc = new RTCPeerConnection({ iceServers: [{ urls: "stun:stun.l.google.com:19302" }] });
-      manualPCs.push(pc);
-      const dc = pc.createDataChannel("craze");
-      attachDataChannel(dc);
-      const offer = await pc.createOffer();
-      await pc.setLocalDescription(offer);
-      await new Promise((r) => setTimeout(r, 450));
-      sdpBox.value = JSON.stringify(pc.localDescription);
-      toast("Offer copied into box — send to other player");
-    };
-    document.getElementById("applySdpBtn").onclick = async () => {
+    function loadWorld() {
       try {
-        const desc = JSON.parse(sdpBox.value.trim());
-        const pc = new RTCPeerConnection({ iceServers: [{ urls: "stun:stun.l.google.com:19302" }] });
-        manualPCs.push(pc);
-        pc.ondatachannel = (ev) => attachDataChannel(ev.channel);
-        await pc.setRemoteDescription(desc);
-        if (desc.type === "offer") {
-          const answer = await pc.createAnswer();
-          await pc.setLocalDescription(answer);
-          await new Promise((r) => setTimeout(r, 450));
-          sdpBox.value = JSON.stringify(pc.localDescription);
-          toast("Answer generated — paste back to offerer");
-        } else {
-          toast("WebRTC Answer connected!");
+        const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+        if (raw && typeof raw.seed === "number") {
+          worldSeed = raw.seed;
+          edits.clear();
+          if (Array.isArray(raw.edits)) {
+            for (const [k, v] of raw.edits) edits.set(k, v);
+          }
         }
-      } catch {
-        toast("Invalid SDP JSON");
+      } catch {}
+    }
+    loadWorld();
+
+    // Deterministic terrain height
+    function hash2(x, z, seed) {
+      let n = Math.imul(x, 374761393) + Math.imul(z, 668265263) + Math.imul(seed, 1442695041);
+      n = (n ^ (n >>> 13)) >>> 0;
+      n = Math.imul(n, 1274126177) >>> 0;
+      return ((n ^ (n >>> 16)) >>> 0) / 4294967295;
+    }
+
+    function terrainHeight(x, z) {
+      const h1 = Math.sin(x * 0.08 + worldSeed * 0.01) * Math.cos(z * 0.08 - worldSeed * 0.01) * 3.2;
+      const h2 = Math.sin((x + z) * 0.16) * 1.1;
+      const n = (hash2(Math.floor(x / 3), Math.floor(z / 3), worldSeed) - 0.5) * 1.4;
+      return Math.round(h1 + h2 + n);
+    }
+
+    function getBlockAt(x, y, z) {
+      const k = keyXYZ(x, y, z);
+      if (edits.has(k)) return edits.get(k);
+      const h = terrainHeight(x, z);
+      if (y === h) return "grass";
+      if (y < h && y >= h - 2) return "dirt";
+      if (y < h - 2 && y >= h - 4) return "stone";
+      return null;
+    }
+
+    // Chunk Mesh Pool
+    const blockGeo = new THREE.BoxGeometry(BLOCK_SIZE, BLOCK_SIZE, BLOCK_SIZE);
+    const blockMats = {};
+    for (const k of BLOCK_KEYS) {
+      const b = BLOCKS[k];
+      blockMats[k] = new THREE.MeshStandardMaterial({
+        color: b.color,
+        emissive: b.emissive || 0x000000,
+        emissiveIntensity: k === "glow" ? 0.75 : 0.08,
+        roughness: b.roughness
+      });
+    }
+
+    const chunks = new Map(); // "cx,cz" -> { group, meshes }
+    const allBlockMeshes = [];
+
+    function rebuildChunk(cx, cz) {
+      const ck = `${cx},${cz}`;
+      if (chunks.has(ck)) {
+        const old = chunks.get(ck);
+        scene.remove(old.group);
+        for (const m of old.meshes) {
+          const i = allBlockMeshes.indexOf(m);
+          if (i >= 0) allBlockMeshes.splice(i, 1);
+        }
+        chunks.delete(ck);
       }
-    };
 
-    // SPINNING STAR SPAWN, BURST STOW & GRABBABLE 3D STAR OS IPAD
-    function makeStarGeometry(outerR = 0.28, innerR = 0.11, points = 5) {
-      const shape = new THREE.Shape();
-      for (let i = 0; i < points * 2; i++) {
-        const r = i % 2 === 0 ? outerR : innerR;
-        const a = (i * Math.PI) / points;
-        const x = Math.cos(a) * r, y = Math.sin(a) * r;
-        if (i === 0) shape.moveTo(x, y); else shape.lineTo(x, y);
+      const group = new THREE.Group();
+      const meshes = [];
+      const x0 = cx * CHUNK_SIZE;
+      const z0 = cz * CHUNK_SIZE;
+
+      for (let x = x0; x < x0 + CHUNK_SIZE; x++) {
+        for (let z = z0; z < z0 + CHUNK_SIZE; z++) {
+          const h = terrainHeight(x, z);
+          const minY = h - 3;
+          const maxY = h + 4;
+          for (let y = minY; y <= maxY; y++) {
+            const type = getBlockAt(x, y, z);
+            if (!type) continue;
+            // Cull interior blocks
+            const exposed =
+              !getBlockAt(x + 1, y, z) || !getBlockAt(x - 1, y, z) ||
+              !getBlockAt(x, y + 1, z) || !getBlockAt(x, y - 1, z) ||
+              !getBlockAt(x, y, z + 1) || !getBlockAt(x, y, z - 1);
+            if (!exposed) continue;
+
+            const m = new THREE.Mesh(blockGeo, blockMats[type]);
+            m.position.set(x, y, z);
+            m.castShadow = true;
+            m.receiveShadow = true;
+            m.userData.xyz = [x, y, z];
+            group.add(m);
+            meshes.push(m);
+            allBlockMeshes.push(m);
+          }
+        }
       }
-      shape.closePath();
-      return new THREE.ExtrudeGeometry(shape, { depth: 0.06, bevelEnabled: false });
+
+      scene.add(group);
+      chunks.set(ck, { group, meshes });
     }
 
-    const spawnStar = new THREE.Mesh(
-      makeStarGeometry(0.28, 0.11, 5),
-      new THREE.MeshStandardMaterial({ color: 0xffd166, emissive: 0xffb703, emissiveIntensity: 1.6, roughness: 0.2 })
+    function updateChunksAroundPlayer() {
+      const pcx = Math.floor(rig.position.x / CHUNK_SIZE);
+      const pcz = Math.floor(rig.position.z / CHUNK_SIZE);
+      const needed = new Set();
+
+      for (let dz = -VIEW_CHUNKS; dz <= VIEW_CHUNKS; dz++) {
+        for (let dx = -VIEW_CHUNKS; dx <= VIEW_CHUNKS; dx++) {
+          const cx = pcx + dx, cz = pcz + dz;
+          const ck = `${cx},${cz}`;
+          needed.add(ck);
+          if (!chunks.has(ck)) rebuildChunk(cx, cz);
+        }
+      }
+
+      for (const [ck, ch] of chunks.entries()) {
+        if (!needed.has(ck)) {
+          scene.remove(ch.group);
+          for (const m of ch.meshes) {
+            const i = allBlockMeshes.indexOf(m);
+            if (i >= 0) allBlockMeshes.splice(i, 1);
+          }
+          chunks.delete(ck);
+        }
+      }
+    }
+
+    function rebuildChunksForXYZ(x, y, z) {
+      const cx = Math.floor(x / CHUNK_SIZE);
+      const cz = Math.floor(z / CHUNK_SIZE);
+      for (let dz = -1; dz <= 1; dz++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          const key = `${cx + dx},${cz + dz}`;
+          if (chunks.has(key)) rebuildChunk(cx + dx, cz + dz);
+        }
+      }
+    }
+
+    // Hotbar
+    const hotbar = document.getElementById("hotbar");
+    function renderHotbar() {
+      hotbar.innerHTML = "";
+      BLOCK_KEYS.forEach((k, i) => {
+        const btn = document.createElement("button");
+        btn.className = "slot" + (selectedBlock === k ? " active" : "");
+        const hex = "#" + BLOCKS[k].color.toString(16).padStart(6, "0");
+        btn.innerHTML = `<span class="swatch" style="background:${hex}"></span><span>${i + 1}. ${BLOCKS[k].name}</span>`;
+        btn.onclick = () => { selectedBlock = k; renderHotbar(); };
+        hotbar.appendChild(btn);
+      });
+    }
+    renderHotbar();
+
+    // Raycast ghost block
+    const ghost = new THREE.Mesh(
+      blockGeo,
+      new THREE.MeshBasicMaterial({ color: 0xffffff, wireframe: true, transparent: true, opacity: 0.7 })
     );
-    spawnStar.visible = false;
-    scene.add(spawnStar);
+    ghost.visible = false;
+    scene.add(ghost);
 
-    const burstParticles = [];
-    const burstGeo = new THREE.SphereGeometry(0.045, 8, 8);
-    for (let i = 0; i < 24; i++) {
-      const p = new THREE.Mesh(burstGeo, new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0xffd166 : 0x66d9ff }));
-      p.visible = false;
-      p.userData.vel = new THREE.Vector3();
-      scene.add(p);
-      burstParticles.push(p);
-    }
-
-    const ipadGroup = new THREE.Group();
-    ipadGroup.visible = false;
-    scene.add(ipadGroup);
-    const ipadBezel = new THREE.Mesh(
-      new THREE.BoxGeometry(1.48, 1.06, 0.045),
-      new THREE.MeshStandardMaterial({ color: 0x162033, roughness: 0.25, metalness: 0.7 })
-    );
-    ipadGroup.add(ipadBezel);
-
-    const ipadEl = document.createElement("div");
-    ipadEl.className = "ipad-shell";
-    ipadEl.innerHTML = `
-      <div class="ipad-topbar" id="ipadDragHandle">
-        <span>STAR OS // GRABBABLE 3D IPAD (DRAG OR [F])</span>
-        <div style="display:flex;gap:6px;">
-          <button id="ipadReloadBtn">Reload</button>
-          <button id="ipadHideBtn">Burst Stow</button>
-        </div>
-      </div>
-      <iframe id="starOsIframe" class="ipad-frame" src="${STAR_OS_URL}" allow="fullscreen; autoplay"></iframe>
-    `;
-    const cssIpadObj = new CSS3DObject(ipadEl);
-    cssIpadObj.scale.set(0.00145, 0.00145, 0.00145);
-    cssIpadObj.visible = false;
-    cssScene.add(cssIpadObj);
-
-    function syncCssIpadTransform() {
-      cssIpadObj.position.copy(ipadGroup.position);
-      cssIpadObj.quaternion.copy(ipadGroup.quaternion);
-      cssIpadObj.position.add(new THREE.Vector3(0, 0, 0.028).applyQuaternion(ipadGroup.quaternion));
-    }
-
-    function placeIpadInFrontOfPlayer(dist = 1.55) {
-      state.ipadGrabDist = dist;
-      const lookDir = new THREE.Vector3(0, 0, -1);
+    const raycaster = new THREE.Raycaster();
+    function raycastBlock() {
       const origin = new THREE.Vector3();
+      const dir = new THREE.Vector3(0, 0, -1);
       if (renderer.xr.isPresenting) {
         camera.getWorldPosition(origin);
-        camera.getWorldDirection(lookDir);
+        camera.getWorldDirection(dir);
       } else {
-        origin.copy(playerRig.position).add(new THREE.Vector3(0, state.eyeHeight, 0));
-        lookDir.set(-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch)).normalize();
+        origin.copy(rig.position).add(new THREE.Vector3(0, 0.84, 0));
+        dir.set(-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch)).normalize();
       }
-      ipadGroup.position.copy(origin).addScaledVector(lookDir, dist);
-      ipadGroup.lookAt(origin);
-      syncCssIpadTransform();
+      raycaster.set(origin, dir);
+      raycaster.far = 7.5;
+      const hits = raycaster.intersectObjects(allBlockMeshes, false);
+      if (!hits.length) return null;
+      const hit = hits[0];
+      const [x, y, z] = hit.object.userData.xyz;
+      const n = hit.face ? hit.face.normal : new THREE.Vector3(0, 1, 0);
+      return {
+        hitXYZ: [x, y, z],
+        placeXYZ: [Math.round(x + n.x), Math.round(y + n.y), Math.round(z + n.z)]
+      };
     }
 
-    function triggerBurstExplosion(origin) {
-      for (let i = 0; i < burstParticles.length; i++) {
-        const p = burstParticles[i];
-        p.position.copy(origin);
-        p.visible = true;
-        const theta = Math.random() * Math.PI * 2;
-        const phi = Math.acos(2 * Math.random() - 1);
-        const spd = 2.2 + Math.random() * 3.8;
-        p.userData.vel.set(Math.sin(phi) * Math.cos(theta) * spd, Math.cos(phi) * spd + 1.2, Math.sin(phi) * Math.sin(theta) * spd);
-      }
+    function setBlockEdit(x, y, z, typeOrNull, fromPeer = false) {
+      edits.set(keyXYZ(x, y, z), typeOrNull);
+      saveWorld();
+      rebuildChunksForXYZ(x, y, z);
+      if (!fromPeer) broadcast({ type: "edit", x, y, z, block: typeOrNull });
     }
 
-    function setIpadVisible(vis) {
-      if (vis) {
-        placeIpadInFrontOfPlayer(1.55);
-        state.ipadVisible = true;
-        state.ipadAnim = "spawning";
-        state.ipadAnimT = 0;
-        ipadGroup.visible = true;
-        ipadGroup.scale.setScalar(0.05);
-        cssIpadObj.visible = false;
-        spawnStar.visible = true;
-        spawnStar.position.copy(ipadGroup.position);
-        spawnStar.scale.setScalar(1.0);
-        if (document.pointerLockElement === renderer.domElement) document.exitPointerLock?.();
-        toast("Spinning star -> Grabbable Star OS iPad!");
-      } else {
-        triggerBurstExplosion(ipadGroup.position);
-        state.ipadAnim = "bursting";
-        state.ipadAnimT = 0;
-        state.ipadVisible = false;
-        state.ipadGrabbed = false;
-        ipadGroup.visible = false;
-        cssIpadObj.visible = false;
-        toast("iPad burst stowed!");
-      }
+    function placeBlock() {
+      const res = raycastBlock();
+      if (!res) return;
+      const [px, py, pz] = res.placeXYZ;
+      if (Math.hypot(px - rig.position.x, pz - rig.position.z) < 0.65 && py >= rig.position.y - 0.2 && py <= rig.position.y + 1.2) return;
+      setBlockEdit(px, py, pz, selectedBlock);
+      toast(`Placed ${BLOCKS[selectedBlock].name}`);
     }
-    function toggleIpad() { setIpadVisible(!state.ipadVisible); }
 
-    const ipadDragHandle = ipadEl.querySelector("#ipadDragHandle");
-    ipadDragHandle.addEventListener("pointerdown", (e) => {
-      if (e.target.tagName === "BUTTON") return;
-      state.ipadGrabbed = true;
-      state.ipadGrabDist = THREE.MathUtils.clamp(
-        ipadGroup.position.distanceTo(playerRig.position.clone().add(new THREE.Vector3(0, state.eyeHeight, 0))),
-        0.9, 3.2
-      );
-      toast("Grabbed Star OS iPad — move mouse or scroll, release to drop");
-    });
-    window.addEventListener("pointerup", () => { state.ipadGrabbed = false; });
-    window.addEventListener("wheel", (e) => {
-      if (state.ipadVisible && state.ipadGrabbed) {
-        state.ipadGrabDist = THREE.MathUtils.clamp(state.ipadGrabDist + e.deltaY * 0.0015, 0.85, 3.4);
-      }
-    }, { passive: true });
-
-    ipadEl.querySelector("#ipadReloadBtn").onclick = () => { ipadEl.querySelector("#starOsIframe").src = STAR_OS_URL; };
-    ipadEl.querySelector("#ipadHideBtn").onclick = () => setIpadVisible(false);
-    document.getElementById("toggleIpadBtn").onclick = toggleIpad;
-    document.getElementById("ipadMenuBtn").onclick = () => { setMenuOpen(false); setIpadVisible(true); };
-
-    // MENUS, P2P, TAG & PRO PC DESK
-    const wristMenu = document.getElementById("wristMenu");
-    const codesMenu = document.getElementById("codesMenu");
-    const pcDeskOverlay = document.getElementById("pcDeskOverlay");
-
-    function setOverlayVisibility(el, open) {
-      el.classList.toggle("hidden", !open);
-      el.style.display = open ? "flex" : "none";
+    function breakBlock() {
+      const res = raycastBlock();
+      if (!res) return;
+      const [bx, by, bz] = res.hitXYZ;
+      setBlockEdit(bx, by, bz, null);
+      toast("Broke block");
     }
-    function setMenuOpen(open) {
-      state.menuOpen = Boolean(open);
-      setOverlayVisibility(wristMenu, state.menuOpen);
-      if (state.menuOpen) { state.codesOpen = false; setOverlayVisibility(codesMenu, false); if (document.pointerLockElement === renderer.domElement) document.exitPointerLock?.(); }
+
+    // P2P Mesh (BroadcastChannel + optional PeerJS)
+    const peerId = "bw-" + Math.random().toString(36).slice(2, 8);
+    const remotes = new Map();
+    const channel = typeof BroadcastChannel === "function" ? new BroadcastChannel("blocky_world_p2p_global") : null;
+    const peerPill = document.getElementById("peerPill");
+
+    function ensureRemote(id) {
+      if (remotes.has(id)) return remotes.get(id);
+      const av = makeBallAvatar(0xffd166);
+      scene.add(av.group);
+      const entry = { ...av, last: performance.now() };
+      remotes.set(id, entry);
+      return entry;
     }
-    function setCodesOpen(open) {
-      state.codesOpen = Boolean(open);
-      setOverlayVisibility(codesMenu, state.codesOpen);
-      if (state.codesOpen) { state.menuOpen = false; setOverlayVisibility(wristMenu, false); if (document.pointerLockElement === renderer.domElement) document.exitPointerLock?.(); }
-    }
-    function setSeatedAtPc(seated) {
-      state.seatedAtPc = Boolean(seated);
-      pcDeskOverlay.classList.toggle("hidden", !state.seatedAtPc);
-      pcDeskOverlay.style.display = state.seatedAtPc ? "flex" : "none";
-      if (state.seatedAtPc) {
-        playerRig.position.set(-12.0, 4.8, -13.05);
-        velocity.set(0, 0, 0); yaw = 0; pitch = 0;
-        if (document.pointerLockElement === renderer.domElement) document.exitPointerLock?.();
-        toast(`Seated at Pro PC Rig (${state.playerName})`);
-      } else {
-        playerRig.position.set(-12.0, 4.8, -11.4);
-        toast("Stood up from PC chair");
+
+    function handleNetMsg(msg) {
+      if (!msg || msg.id === peerId) return;
+      if (msg.type === "pose") {
+        const r = ensureRemote(msg.id);
+        r.group.position.lerp(new THREE.Vector3(msg.x, msg.y, msg.z), 0.35);
+        r.group.rotation.y = msg.yaw;
+        r.last = performance.now();
+      } else if (msg.type === "edit") {
+        setBlockEdit(msg.x, msg.y, msg.z, msg.block, true);
+      } else if (msg.type === "sync" && Array.isArray(msg.edits)) {
+        for (const [k, v] of msg.edits) edits.set(k, v);
+        saveWorld();
+        chunks.clear();
+        updateChunksAroundPlayer();
       }
     }
 
-    function applyPlayerName() {
-      const val = (document.getElementById("nameInput").value || "").trim().slice(0, 18);
-      state.playerName = val || state.slotId;
-      document.getElementById("playerBadge").textContent = state.playerName;
-      document.getElementById("pcUserLabel").textContent = state.playerName.toUpperCase();
-      document.getElementById("osOperatorName").textContent = state.playerName;
-      toast(`Display name set to ${state.playerName}`);
+    function broadcast(msg) {
+      const payload = { ...msg, id: peerId };
+      if (channel) {
+        try { channel.postMessage(payload); } catch {}
+      }
     }
-    document.getElementById("saveNameBtn").onclick = applyPlayerName;
-    document.getElementById("reconnectP2pBtn").onclick = startGlobalP2P;
-    document.getElementById("toggleItBtn").onclick = () => {
-      state.isIt = !state.isIt; updateTagUI();
-      toast(state.isIt ? "You are now IT!" : "You are now a Runner");
-    };
 
-    document.getElementById("osCrazeBtn").onclick = () => {
-      state.pcOsMode = "craze";
-      document.getElementById("osCrazeBtn").classList.add("active"); document.getElementById("osStarBtn").classList.remove("active");
-      document.getElementById("crazeOsView").classList.remove("hidden"); document.getElementById("pcStarOsFrame").classList.add("hidden");
-    };
-    document.getElementById("osStarBtn").onclick = () => {
-      state.pcOsMode = "star";
-      document.getElementById("osStarBtn").classList.add("active"); document.getElementById("osCrazeBtn").classList.remove("active");
-      document.getElementById("pcStarOsFrame").classList.remove("hidden"); document.getElementById("crazeOsView").classList.add("hidden");
-    };
-    document.getElementById("sitPcBtn").onclick = () => setSeatedAtPc(!state.seatedAtPc);
-    document.getElementById("standPcBtn").onclick = () => setSeatedAtPc(false);
-
-    document.getElementById("openMenuBtn").onclick = () => setMenuOpen(!state.menuOpen);
-    document.getElementById("closeMenuBtn").onclick = () => setMenuOpen(false);
-    document.getElementById("openCodesBtn").onclick = () => setCodesOpen(!state.codesOpen);
-    document.getElementById("closeCodesBtn").onclick = () => setCodesOpen(false);
-    wristMenu.addEventListener("click", (e) => { if (e.target === wristMenu) setMenuOpen(false); });
-    codesMenu.addEventListener("click", (e) => { if (e.target === codesMenu) setCodesOpen(false); });
-
-    const spawns = {
-      cabin1: new THREE.Vector3(0, 0, 2.5),
-      cabin2: new THREE.Vector3(-11.5, 4.8, -11.2),
-      hall: new THREE.Vector3(24, 0, 0),
-      mall1: new THREE.Vector3(88, 0, 14),
-      park: new THREE.Vector3(130, 0, 0),
-      forest: new THREE.Vector3(262, -0.35, 0)
-    };
-    function warpTo(key, label) {
-      state.slideActive = false; setSeatedAtPc(false);
-      playerRig.position.copy(spawns[key]); velocity.set(0, 0, 0); yaw = -Math.PI * 0.5; pitch = 0;
-      setMenuOpen(false); toast(`Warped to ${label}`);
+    if (channel) {
+      channel.onmessage = (e) => handleNetMsg(e.data);
+      channel.postMessage({ type: "sync", id: peerId, edits: Array.from(edits.entries()) });
+      peerPill.textContent = "P2P: MESH READY";
     }
-    document.getElementById("tpCabin1").onclick = () => warpTo("cabin1", "Massive Cabin (1F)");
-    document.getElementById("tpCabin2").onclick = () => warpTo("cabin2", "Cabin HQ & PC (2F)");
-    document.getElementById("tpHall").onclick   = () => warpTo("hall",   "Glass Skyway Hall");
-    document.getElementById("tpMall1").onclick  = () => warpTo("mall1",  "2-Story Mall & Shop");
-    document.getElementById("tpPark").onclick   = () => warpTo("park",   "Upgraded Waterpark");
-    document.getElementById("tpForest").onclick = () => warpTo("forest", "Gorilla Tag Forest");
 
-    // MOVEMENT, GORILLA TAG VR HAND-PUSH & INPUT
-    const velocity = new THREE.Vector3();
+    // Gorilla Ground-Push Physics
+    const vel = new THREE.Vector3();
+    let yaw = 0, pitch = 0, grounded = false, coyote = 0, slapL = 0, slapR = 0;
     const keys = {};
-    let yaw = -Math.PI * 0.5, pitch = 0, slapL = 0, slapR = 0;
 
-    function resolveWalls(pos, radius = 0.4, playerH = 1.55) {
-      for (let i = 0; i < wallBoxes.length; i++) {
-        const b = wallBoxes[i];
-        if (pos.y + playerH <= b.minY + 0.05 || pos.y >= b.maxY - 0.05) continue;
-        const cx = THREE.MathUtils.clamp(pos.x, b.minX, b.maxX), cz = THREE.MathUtils.clamp(pos.z, b.minZ, b.maxZ);
-        const dx = pos.x - cx, dz = pos.z - cz, d2 = dx * dx + dz * dz;
-        if (d2 < radius * radius) {
-          const dist = Math.sqrt(d2) || 0.0001;
-          pos.x += (dx / dist) * (radius - dist + 0.002); pos.z += (dz / dist) * (radius - dist + 0.002);
+    function computeGroundY(x, z, curY) {
+      const gx = Math.round(x), gz = Math.round(z);
+      let best = -999;
+      for (let y = Math.floor(curY) + 1; y >= Math.floor(curY) - 4; y--) {
+        if (getBlockAt(gx, y, gz)) {
+          best = y + 0.5;
+          break;
         }
       }
-    }
-    function computeSupportY(pos) {
-      let bestY = -0.35;
-      for (let i = 0; i < floorSurfaces.length; i++) {
-        const f = floorSurfaces[i];
-        if (pos.x >= f.minX && pos.x <= f.maxX && pos.z >= f.minZ && pos.z <= f.maxZ && pos.y + 0.55 >= f.y && f.y > bestY) bestY = f.y;
-      }
-      for (let i = 0; i < ramps.length; i++) {
-        const r = ramps[i];
-        if (pos.x >= r.minX && pos.x <= r.maxX && pos.z >= r.minZ && pos.z <= r.maxZ) {
-          const coord = r.axis === "z" ? pos.z : pos.x;
-          const t = THREE.MathUtils.clamp((coord - r.startCoord) / (r.endCoord - r.startCoord), 0, 1);
-          const ry = THREE.MathUtils.lerp(r.startY, r.endY, t);
-          if (pos.y + 0.65 >= ry && ry > bestY) bestY = ry;
-        }
-      }
-      return bestY;
+      return best === -999 ? terrainHeight(gx, gz) + 0.5 : best;
     }
 
-    function triggerPush(side) {
-      if (side === "left") slapL = 0.22; else slapR = 0.22;
-      const fwdX = -Math.sin(yaw), fwdZ = -Math.cos(yaw);
-      velocity.x = THREE.MathUtils.lerp(velocity.x, fwdX * 7.8 * state.speed, 0.72);
-      velocity.z = THREE.MathUtils.lerp(velocity.z, fwdZ * 7.8 * state.speed, 0.72);
-      if (state.grounded) velocity.y = Math.max(velocity.y, 4.6);
-    }
-
-    // Gorilla Tag VR Hand-Push Locomotion (world-space hand deltas + raised floor reach offset)
-    const prevHandWorld = [null, null];
-    const tmpHandPos = new THREE.Vector3();
-    const tmpHandDelta = new THREE.Vector3();
-    const pushCooldown = [0, 0];
-
-    function stepVRHandPush(dt, supportY) {
-      const ctrls = [ctrl0, ctrl1];
-      for (let i = 0; i < 2; i++) {
-        if (pushCooldown[i] > 0) pushCooldown[i] = Math.max(0, pushCooldown[i] - dt);
-        const c = ctrls[i];
-        if (!c.visible) { prevHandWorld[i] = null; continue; }
-        c.getWorldPosition(tmpHandPos);
-        if (prevHandWorld[i]) {
-          tmpHandDelta.subVectors(tmpHandPos, prevHandWorld[i]);
-          const handSpeed = tmpHandDelta.length() / Math.max(dt, 0.004);
-
-          // Check contact with floor (using floorReachOffset so floor is always reachable) or wall boxes
-          const nearFloor = (tmpHandPos.y <= supportY + state.floorReachOffset + 0.22) && (tmpHandDelta.y < -0.002 || tmpHandDelta.length() > 0.012);
-          let nearWall = false;
-          for (let w = 0; w < wallBoxes.length; w++) {
-            const b = wallBoxes[w];
-            if (tmpHandPos.y >= b.minY - 0.15 && tmpHandPos.y <= b.maxY + 0.15) {
-              const cx = THREE.MathUtils.clamp(tmpHandPos.x, b.minX, b.maxX);
-              const cz = THREE.MathUtils.clamp(tmpHandPos.z, b.minZ, b.maxZ);
-              if (tmpHandPos.distanceToSquared(new THREE.Vector3(cx, tmpHandPos.y, cz)) < 0.09) {
-                nearWall = true; break;
-              }
-            }
-          }
-
-          if ((nearFloor || nearWall) && handSpeed > 0.45 && pushCooldown[i] <= 0) {
-            // Gorilla Tag push: opposite of hand motion launches the rig forward/up
-            const gain = Math.min(13.5, handSpeed * 1.35) * state.speed;
-            velocity.x -= tmpHandDelta.x * gain * 8.5;
-            velocity.z -= tmpHandDelta.z * gain * 8.5;
-            if (nearFloor && tmpHandDelta.y < -0.01) {
-              velocity.y = Math.max(velocity.y, Math.min(8.2, (-tmpHandDelta.y / Math.max(dt, 0.004)) * 1.45 * state.speed));
-              state.grounded = false;
-            }
-            pushCooldown[i] = 0.06;
-          }
-        }
-        if (!prevHandWorld[i]) prevHandWorld[i] = new THREE.Vector3();
-        prevHandWorld[i].copy(tmpHandPos);
-      }
-    }
-
-    function tryTagNearby() {
-      if (!state.isIt || state.tagCooldown > 0) return;
-      let closestId = null, bestDist = 3.2;
-      for (const [id, rp] of remotePlayers.entries()) {
-        const dist = Math.hypot(rp.data.x - playerRig.position.x, rp.data.z - playerRig.position.z);
-        if (dist < bestDist) { bestDist = dist; closestId = id; }
-      }
-      if (closestId) {
-        broadcastNet({ type: "tagPass", fromName: state.playerName, targetSlot: closestId });
-        state.isIt = false;
-        state.tagCooldown = 2.0;
-        updateTagUI();
-        toast(`Tagged ${closestId}!`);
+    function gorillaPush(side) {
+      if (side === "left") slapL = 0.2; else slapR = 0.2;
+      const fwd = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
+      const rgt = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
+      const dir = fwd.addScaledVector(rgt, side === "left" ? -0.22 : 0.22).normalize();
+      if (grounded || coyote > 0) {
+        vel.x = THREE.MathUtils.clamp(vel.x + dir.x * 6.5, -14, 14);
+        vel.z = THREE.MathUtils.clamp(vel.z + dir.z * 6.5, -14, 14);
+        vel.y = Math.max(vel.y, 5.2);
+        grounded = false;
+        coyote = 0;
+      } else {
+        vel.x += dir.x * 1.2;
+        vel.z += dir.z * 1.2;
       }
     }
 
     window.addEventListener("keydown", (e) => {
-      const tag = document.activeElement?.tagName;
-      if (tag === "INPUT" || tag === "TEXTAREA") return;
       keys[e.code] = true;
-      if (e.code === "Escape") {
-        if (state.menuOpen) setMenuOpen(false);
-        if (state.codesOpen) setCodesOpen(false);
-        if (state.seatedAtPc) setSeatedAtPc(false);
-        return;
+      if (e.code.startsWith("Digit")) {
+        const idx = Number(e.code.replace("Digit", "")) - 1;
+        if (idx >= 0 && idx < BLOCK_KEYS.length) { selectedBlock = BLOCK_KEYS[idx]; renderHotbar(); }
       }
-      if (e.code === "KeyB") { setMenuOpen(!state.menuOpen); return; }
-      if (e.code === "KeyX") { setCodesOpen(!state.codesOpen); return; }
-      if (e.code === "KeyC") { setSeatedAtPc(!state.seatedAtPc); return; }
-      if (e.code === "KeyV") { toggleIpad(); return; }
-      if (e.code === "KeyT") { tryTagNearby(); return; }
-      if (e.code === "KeyF" && state.ipadVisible) { placeIpadInFrontOfPlayer(1.55); toast("Grabbed/pulled Star OS iPad!"); return; }
-      if (state.menuOpen || state.codesOpen || state.seatedAtPc) return;
-      if (e.code === "KeyQ") triggerPush("left");
-      if (e.code === "KeyE") triggerPush("right");
-      if (e.code === "Space" && state.grounded && !state.slideActive) { velocity.y = 7.4; state.grounded = false; }
+      if (e.code === "KeyQ") gorillaPush("left");
+      if (e.code === "KeyE") gorillaPush("right");
+      if (e.code === "KeyF") placeBlock();
+      if (e.code === "KeyR") breakBlock();
+      if (e.code === "Space" && (grounded || coyote > 0)) { vel.y = 7.2; grounded = false; coyote = 0; }
     });
     window.addEventListener("keyup", (e) => { keys[e.code] = false; });
 
     renderer.domElement.addEventListener("click", () => {
-      if (state.loadingDone && !state.menuOpen && !state.codesOpen && !state.seatedAtPc && !state.ipadGrabbed && !renderer.xr.isPresenting && document.pointerLockElement !== renderer.domElement) {
+      if (!renderer.xr.isPresenting && document.pointerLockElement !== renderer.domElement) {
         renderer.domElement.requestPointerLock?.();
       }
     });
     window.addEventListener("mousemove", (e) => {
-      if (!state.menuOpen && !state.codesOpen && !state.seatedAtPc && document.pointerLockElement === renderer.domElement && !renderer.xr.isPresenting) {
+      if (document.pointerLockElement === renderer.domElement && !renderer.xr.isPresenting) {
         yaw -= e.movementX * 0.0023;
-        pitch = THREE.MathUtils.clamp(pitch - e.movementY * 0.0021, -1.42, 1.42);
+        pitch = THREE.MathUtils.clamp(pitch - e.movementY * 0.0021, -1.4, 1.4);
       }
     });
     window.addEventListener("mousedown", (e) => {
-      if (!state.menuOpen && !state.codesOpen && !state.seatedAtPc && document.pointerLockElement === renderer.domElement && !renderer.xr.isPresenting) {
-        if (e.button === 0) triggerPush("left");
-        if (e.button === 2) triggerPush("right");
-      }
+      if (document.pointerLockElement !== renderer.domElement || renderer.xr.isPresenting) return;
+      if (e.button === 1) { e.preventDefault(); breakBlock(); return; }
+      if (e.button === 0 && e.shiftKey) { placeBlock(); return; }
+      if (e.button === 0) gorillaPush("left");
+      if (e.button === 2) gorillaPush("right");
     });
     window.addEventListener("contextmenu", (e) => e.preventDefault());
 
-    const mirrorBtn = document.getElementById("mirrorBtn");
-    mirrorBtn.onclick = () => {
-      state.mirrorsEnabled = !state.mirrorsEnabled;
-      mirrors.forEach((m) => { m.visible = state.mirrorsEnabled; });
-      mirrorBtn.classList.toggle("active", state.mirrorsEnabled);
-      mirrorBtn.textContent = `Mirrors: ${state.mirrorsEnabled ? "ON" : "OFF"}`;
+    document.getElementById("regenBtn").onclick = () => {
+      worldSeed = Math.floor(Math.random() * 99999) + 1;
+      edits.clear();
+      saveWorld();
+      chunks.clear();
+      updateChunksAroundPlayer();
+      toast(`Generated Seed #${worldSeed}`);
     };
-    const speedSlider = document.getElementById("speedSlider");
-    speedSlider.oninput = () => { state.speed = parseFloat(speedSlider.value); document.getElementById("speedVal").textContent = `${state.speed.toFixed(2)}x`; };
-    const reachSlider = document.getElementById("reachSlider");
-    reachSlider.oninput = () => { state.floorReachOffset = parseFloat(reachSlider.value); document.getElementById("reachVal").textContent = `+${state.floorReachOffset.toFixed(2)}m`; };
-
-    const swatchesEl = document.getElementById("swatches");
-    ["#66d9ff", "#ffd166", "#6ee7b7", "#ff6bcb", "#b388ff", "#ff5964", "#ffffff"].forEach((hex) => {
-      const b = document.createElement("button"); b.className = "swatch"; b.style.background = hex; b.style.boxShadow = `0 0 10px ${hex}`;
-      b.onclick = () => setGlowColor(hex); swatchesEl.appendChild(b);
-    });
-    document.getElementById("customGlow").oninput = (e) => setGlowColor(e.target.value);
+    document.getElementById("resetEditsBtn").onclick = () => {
+      edits.clear();
+      saveWorld();
+      chunks.clear();
+      updateChunksAroundPlayer();
+      toast("Cleared saved block edits");
+    };
 
     let xrSession = null;
-    async function toggleVR() {
-      if (!navigator.xr) { toast("WebXR not available on this browser"); return; }
+    document.getElementById("vrBtn").onclick = async () => {
+      if (!navigator.xr) { toast("WebXR unavailable"); return; }
       if (xrSession) { await xrSession.end().catch(() => {}); return; }
-      const s = await navigator.xr.requestSession("immersive-vr", {
-        optionalFeatures: ["local-floor", "bounded-floor", "hand-tracking", "dom-overlay"],
-        domOverlay: { root: document.body }
-      });
-      xrSession = s;
-      document.getElementById("vrBtn").textContent = "Exit VR"; document.getElementById("vrMenuBtn").textContent = "Exit VR";
-      s.addEventListener("end", () => { xrSession = null; document.getElementById("vrBtn").textContent = "Enter VR"; document.getElementById("vrMenuBtn").textContent = "Enter VR"; });
-      await renderer.xr.setSession(s);
-    }
-    document.getElementById("vrBtn").onclick = toggleVR; document.getElementById("vrMenuBtn").onclick = toggleVR;
+      xrSession = await navigator.xr.requestSession("immersive-vr", { optionalFeatures: ["local-floor"] });
+      document.getElementById("vrBtn").textContent = "Exit VR";
+      xrSession.addEventListener("end", () => { xrSession = null; document.getElementById("vrBtn").textContent = "Enter VR"; });
+      await renderer.xr.setSession(xrSession);
+    };
 
-    let prevRightB = false, prevLeftY = false, prevLeftX = false, prevLeftGrip = false;
-    function pollXRControllers(session) {
-      if (!session) return;
-      for (const src of session.inputSources) {
-        if (!src || !src.gamepad) continue;
-        const btns = src.gamepad.buttons;
-        if (src.handedness === "right" && btns[5]) {
-          if (btns[5].pressed && !prevRightB) setMenuOpen(!state.menuOpen);
-          prevRightB = btns[5].pressed;
-        }
-        if (src.handedness === "left") {
-          if (btns[5] && btns[5].pressed && !prevLeftY) toggleIpad();
-          prevLeftY = Boolean(btns[5]?.pressed);
-          if (btns[4] && btns[4].pressed && !prevLeftX) setCodesOpen(!state.codesOpen);
-          prevLeftX = Boolean(btns[4]?.pressed);
-          const gripPressed = Boolean(btns[1]?.pressed || btns[0]?.pressed);
-          if (state.ipadVisible && gripPressed && !prevLeftGrip) {
-            placeIpadInFrontOfPlayer(1.35);
-            toast("Grabbed Star OS iPad");
+    // VR controller push & triggers
+    const prevCtrl = { l: null, r: null };
+    let prevTrigL = false, prevTrigR = false;
+    function pollXR(dt) {
+      for (const [tag, ctrl, prevKey] of [["left", ctrlL, "l"], ["right", ctrlR, "r"]]) {
+        const p = new THREE.Vector3();
+        ctrl.getWorldPosition(p);
+        if (prevCtrl[prevKey]) {
+          const speed = p.distanceTo(prevCtrl[prevKey]) / Math.max(dt, 0.004);
+          if (speed > 2.3 && (grounded || coyote > 0)) {
+            const dir = p.clone().sub(prevCtrl[prevKey]).negate().setY(0).normalize();
+            vel.x = THREE.MathUtils.clamp(vel.x + dir.x * 7.5, -14, 14);
+            vel.z = THREE.MathUtils.clamp(vel.z + dir.z * 7.5, -14, 14);
+            vel.y = Math.max(vel.y, 4.8);
           }
-          prevLeftGrip = gripPressed;
         }
+        prevCtrl[prevKey] = p;
+      }
+      const s = renderer.xr.getSession();
+      if (!s) return;
+      for (const src of s.inputSources) {
+        const trig = Boolean(src.gamepad?.buttons?.[0]?.pressed);
+        if (src.handedness === "right") { if (trig && !prevTrigR) placeBlock(); prevTrigR = trig; }
+        if (src.handedness === "left")  { if (trig && !prevTrigL) breakBlock();  prevTrigL = trig; }
       }
     }
+
+    // Start on surface
+    rig.position.set(0, terrainHeight(0, 0) + 1.2, 0);
+    updateChunksAroundPlayer();
 
     const clock = new THREE.Clock();
-    const tmpFwd = new THREE.Vector3(), tmpRgt = new THREE.Vector3(), tmpMove = new THREE.Vector3();
-    const tmpSlidePt = new THREE.Vector3(), tmpSlideTan = new THREE.Vector3();
-    let fpsTime = 0, fpsFrames = 0, p2pSendAccum = 0;
-    const telemetryEl = document.getElementById("telemetry"), zoneLabelEl = document.getElementById("zoneLabel");
+    let fpsAcc = 0, fpsFrames = 0, poseAcc = 0;
+    const statsEl = document.getElementById("statsText");
 
-    renderer.setAnimationLoop((timeMs, frame) => {
+    renderer.setAnimationLoop((_t, frame) => {
       const dt = Math.min(clock.getDelta(), 0.035);
-      const t = timeMs * 0.001;
       const isXR = Boolean(renderer.xr.isPresenting && frame);
-
-      pcHandL.visible = !isXR; pcHandR.visible = !isXR;
-      vrOrbL.visible = isXR; vrOrbR.visible = isXR;
-      vrRayL.visible = isXR; vrRayR.visible = isXR;
-
-      if (isXR) pollXRControllers(renderer.xr.getSession());
-      if (state.tagCooldown > 0) state.tagCooldown = Math.max(0, state.tagCooldown - dt);
+      if (isXR) pollXR(dt);
 
       if (!isXR) {
-        camera.rotation.order = "YXZ"; camera.rotation.y = yaw; camera.rotation.x = pitch;
-        camera.position.set(0, state.eyeHeight, 0);
+        camera.rotation.order = "YXZ";
+        camera.rotation.y = yaw;
+        camera.rotation.x = pitch;
+        camera.position.set(0, 0.84, 0);
       }
 
-      tmpFwd.set(-Math.sin(yaw), 0, -Math.cos(yaw));
-      tmpRgt.set(Math.cos(yaw), 0, -Math.sin(yaw));
+      if (grounded) coyote = 0.15; else coyote = Math.max(0, coyote - dt);
 
-      const supportY = computeSupportY(playerRig.position);
-      if (isXR && !state.menuOpen && !state.codesOpen && !state.seatedAtPc && !state.slideActive) {
-        stepVRHandPush(dt, supportY);
+      const fwd = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
+      const rgt = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
+      const move = new THREE.Vector3();
+      if (keys["KeyW"] || keys["ArrowUp"]) move.add(fwd);
+      if (keys["KeyS"] || keys["ArrowDown"]) move.sub(fwd);
+      if (keys["KeyD"] || keys["ArrowRight"]) move.add(rgt);
+      if (keys["KeyA"] || keys["ArrowLeft"]) move.sub(rgt);
+      if (move.lengthSq() > 0) {
+        move.normalize();
+        vel.x += move.x * (grounded ? 36 : 10) * dt;
+        vel.z += move.z * (grounded ? 36 : 10) * dt;
       }
 
-      if (state.slideActive && state.slideCurve) {
-        state.slideT += dt * 0.24;
-        if (state.slideT >= 1.0) { state.slideActive = false; velocity.set(-7.5, 1.8, 0); toast("Splashdown!"); }
-        else {
-          state.slideCurve.getPointAt(state.slideT, tmpSlidePt); state.slideCurve.getTangentAt(state.slideT, tmpSlideTan);
-          playerRig.position.set(tmpSlidePt.x, tmpSlidePt.y - 0.55, tmpSlidePt.z);
-          yaw = Math.atan2(-tmpSlideTan.x, -tmpSlideTan.z);
-        }
-      } else if (!state.menuOpen && !state.codesOpen && !state.seatedAtPc) {
-        tmpMove.set(0, 0, 0);
-        if (keys["KeyW"] || keys["ArrowUp"]) tmpMove.add(tmpFwd);
-        if (keys["KeyS"] || keys["ArrowDown"]) tmpMove.sub(tmpFwd);
-        if (keys["KeyD"] || keys["ArrowRight"]) tmpMove.add(tmpRgt);
-        if (keys["KeyA"] || keys["ArrowLeft"]) tmpMove.sub(tmpRgt);
+      vel.y -= 21 * dt;
+      rig.position.addScaledVector(vel, dt);
 
-        const sprint = (keys["ShiftLeft"] || keys["ShiftRight"]) ? 1.52 : 1.0;
-        if (tmpMove.lengthSq() > 0) {
-          tmpMove.normalize();
-          velocity.x += tmpMove.x * 38 * state.speed * sprint * dt;
-          velocity.z += tmpMove.z * 38 * state.speed * sprint * dt;
-        }
-        velocity.y -= 20 * dt;
-        playerRig.position.addScaledVector(velocity, dt);
-        resolveWalls(playerRig.position);
-
-        const curSupportY = computeSupportY(playerRig.position);
-        if (playerRig.position.y <= curSupportY) {
-          playerRig.position.y = curSupportY; velocity.y = 0; state.grounded = true;
-          const damp = tmpMove.lengthSq() > 0 ? 0.08 : 0.015;
-          velocity.x *= Math.pow(damp, dt); velocity.z *= Math.pow(damp, dt);
-        } else {
-          state.grounded = false;
-          velocity.x *= Math.pow(0.72, dt); velocity.z *= Math.pow(0.72, dt);
-        }
-
-        for (let i = 0; i < slideTriggers.length; i++) {
-          const st = slideTriggers[i];
-          if (playerRig.position.distanceTo(st.pos) < st.radius) {
-            state.slideActive = true; state.slideCurve = st.curve; state.slideT = 0.02;
-            toast(`Riding ${st.name}!`); break;
-          }
-        }
+      const gy = computeGroundY(rig.position.x, rig.position.z, rig.position.y);
+      if (rig.position.y <= gy && vel.y <= 0) {
+        rig.position.y = gy;
+        vel.y = 0;
+        grounded = true;
+        const damp = move.lengthSq() > 0 ? 0.04 : 0.0002;
+        vel.x *= Math.pow(damp, dt);
+        vel.z *= Math.pow(damp, dt);
+      } else {
+        grounded = false;
+        vel.x *= Math.pow(0.6, dt);
+        vel.z *= Math.pow(0.6, dt);
       }
 
-      if (!isXR) {
-        slapL = Math.max(0, slapL - dt); slapR = Math.max(0, slapR - dt);
-        pcHandL.position.copy(playerRig.position).addScaledVector(tmpRgt, -0.30).addScaledVector(tmpFwd, 0.42 + (slapL > 0 ? 0.24 : 0));
-        pcHandR.position.copy(playerRig.position).addScaledVector(tmpRgt,  0.30).addScaledVector(tmpFwd, 0.42 + (slapR > 0 ? 0.24 : 0));
-        pcHandL.position.y = pcHandR.position.y = playerRig.position.y + 0.38;
+      updateChunksAroundPlayer();
+
+      const hit = raycastBlock();
+      if (hit) {
+        ghost.position.set(...hit.placeXYZ);
+        ghost.visible = true;
+      } else {
+        ghost.visible = false;
       }
 
-      itRing.position.set(playerRig.position.x, playerRig.position.y + 0.08, playerRig.position.z);
-      itRing.rotation.z = t * 3.2;
-      mirrorAvatar.position.copy(playerRig.position); mirrorAvatar.rotation.y = yaw;
+      slapL = Math.max(0, slapL - dt);
+      slapR = Math.max(0, slapR - dt);
+      localHands.l.position.copy(rig.position).addScaledVector(rgt, -0.34).addScaledVector(fwd, 0.42 + (slapL > 0 ? 0.22 : 0));
+      localHands.r.position.copy(rig.position).addScaledVector(rgt,  0.34).addScaledVector(fwd, 0.42 + (slapR > 0 ? 0.22 : 0));
+      localHands.l.position.y = localHands.r.position.y = rig.position.y + (grounded ? 0.22 : 0.45);
 
-      // Sync remote P2P players & proximity tag
+      poseAcc += dt;
+      if (poseAcc >= 0.08) {
+        poseAcc = 0;
+        broadcast({ type: "pose", x: rig.position.x, y: rig.position.y, z: rig.position.z, yaw });
+      }
+
       const now = performance.now();
-      for (const [id, rp] of remotePlayers.entries()) {
-        if (now - rp.data.lastSeen > 12000) { removeRemotePlayer(id); continue; }
-        rp.group.position.lerp(new THREE.Vector3(rp.data.x, rp.data.y, rp.data.z), 0.36);
-        rp.group.rotation.y = rp.data.yaw;
-        rp.tag.obj.position.set(rp.group.position.x, rp.group.position.y + 1.45, rp.group.position.z);
-        rp.tag.obj.quaternion.copy(camera.quaternion);
-        if (state.isIt && state.tagCooldown <= 0 && rp.group.position.distanceTo(playerRig.position) < 1.35) {
-          tryTagNearby();
-        }
+      for (const [id, r] of remotes.entries()) {
+        if (now - r.last > 10000) { scene.remove(r.group); remotes.delete(id); }
       }
 
-      // Fast 30Hz P2P sync (every ~33ms)
-      p2pSendAccum += dt;
-      if (p2pSendAccum >= 0.033) {
-        p2pSendAccum = 0;
-        broadcastNet({
-          type: "state",
-          slotId: state.slotId,
-          name: state.playerName,
-          x: playerRig.position.x,
-          y: playerRig.position.y,
-          z: playerRig.position.z,
-          yaw,
-          glow: state.glowHex,
-          isIt: state.isIt
-        });
-      }
-
-      // iPad spawn, grab & burst
-      if (state.ipadAnim === "spawning") {
-        state.ipadAnimT += dt;
-        const p = Math.min(1, state.ipadAnimT / 0.55);
-        spawnStar.rotation.y += dt * 14;
-        spawnStar.rotation.z += dt * 8;
-        spawnStar.scale.setScalar(1 + p * 1.4);
-        ipadGroup.scale.setScalar(Math.max(0.05, p));
-        if (p >= 1) {
-          state.ipadAnim = "none"; spawnStar.visible = false; ipadGroup.scale.setScalar(1);
-          if (!isXR) cssIpadObj.visible = true;
-          syncCssIpadTransform();
-        }
-      } else if (state.ipadVisible) {
-        if (state.ipadGrabbed) {
-          placeIpadInFrontOfPlayer(state.ipadGrabDist);
-        } else {
-          ipadGroup.position.y += Math.sin(t * 2.4) * 0.0004;
-          if (!isXR) cssIpadObj.visible = true;
-          syncCssIpadTransform();
-        }
-      }
-
-      if (state.ipadAnim === "bursting") {
-        state.ipadAnimT += dt;
-        let anyActive = false;
-        for (let i = 0; i < burstParticles.length; i++) {
-          const p = burstParticles[i];
-          if (!p.visible) continue;
-          anyActive = true;
-          p.userData.vel.y -= 9.8 * dt;
-          p.position.addScaledVector(p.userData.vel, dt);
-          p.scale.multiplyScalar(0.94);
-          if (state.ipadAnimT > 0.75) p.visible = false;
-        }
-        if (!anyActive || state.ipadAnimT > 0.75) state.ipadAnim = "none";
-      }
-
-      for (let i = 0; i < animatedProps.length; i++) {
-        const p = animatedProps[i];
-        if (p.type === "flicker") p.light.intensity = p.base + Math.sin(t * 13) * 0.35;
-        if (p.type === "wave") p.mesh.position.y = p.baseY + Math.sin(t * 2.1) * 0.05;
-      }
-      for (let i = 0; i < poolRipples.length; i++) {
-        const r = poolRipples[i];
-        const s = 0.6 + ((t * 0.35 + r.phase) % 1.0) * 1.4;
-        r.ring.scale.setScalar(s);
-        r.ring.material.opacity = Math.max(0, 0.38 * (1 - (s - 0.6) / 1.4));
-      }
-      for (let i = 0; i < cosmeticStands.length; i++) {
-        const cs = cosmeticStands[i];
-        cs.mesh.position.y = cs.baseY + Math.sin(t * 2.2 + cs.phase) * 0.06;
-        if (playerRig.position.distanceTo(cs.mesh.position) < 1.35 && state.glowHex !== cs.item.hex) {
-          setGlowColor(cs.item.hex); toast(`Orb Glow: ${cs.item.name}`);
-        }
-      }
-
-      const px = playerRig.position.x, py = playerRig.position.y;
-      let zone = "CABIN";
-      if (px >= 242) zone = "FOREST TAG";
-      else if (px >= 122) zone = "WATERPARK";
-      else if (px >= 66) zone = "MALL";
-      else if (px >= 18) zone = "SKYWAY";
-      zoneLabelEl.textContent = `${zone} · ${py >= 4.4 ? "2F" : "1F"}`;
-
-      fpsTime += dt; fpsFrames++;
-      if (fpsTime >= 0.45) {
-        telemetryEl.textContent = `FPS ${Math.round(fpsFrames / fpsTime)} · P2P: ${1 + remotePlayers.size} · [B] MENU · [V] IPAD · [T] TAG`;
-        fpsTime = 0; fpsFrames = 0;
+      fpsAcc += dt; fpsFrames++;
+      if (fpsAcc >= 0.5) {
+        statsEl.textContent = `FPS ${Math.round(fpsFrames / fpsAcc)} · Chunks ${chunks.size} · Edits ${edits.size}`;
+        fpsAcc = 0; fpsFrames = 0;
       }
 
       renderer.render(scene, camera);
-      if (!isXR && (state.ipadVisible || remotePlayers.size > 0)) cssRenderer.render(cssScene, camera);
     });
 
     window.addEventListener("resize", () => {
-      camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix();
-      renderer.setSize(window.innerWidth, window.innerHeight); cssRenderer.setSize(window.innerWidth, window.innerHeight);
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
     });
-
-    playerRig.position.copy(spawns.cabin1);
   </script>
 </body>
 </html>
