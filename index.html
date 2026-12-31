@@ -90,7 +90,7 @@
     }
     .hidden { display: none !important; visibility: hidden !important; pointer-events: none !important; }
     .menu-card {
-      width: min(490px, 92vw); max-height: 88vh; overflow-y: auto;
+      width: min(510px, 92vw); max-height: 88vh; overflow-y: auto;
       background: linear-gradient(155deg, rgba(14, 24, 44, 0.98), rgba(7, 12, 24, 0.97));
       border: 1px solid rgba(158, 194, 255, 0.34);
       border-radius: 20px; padding: 20px;
@@ -105,12 +105,13 @@
     .swatch { width: 26px; height: 26px; padding: 0; border-radius: 999px; border: 2px solid rgba(255,255,255,0.35); }
     .ctrl-label { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-bottom: 4px; }
     input[type="range"] { width: 100%; accent-color: var(--accent); margin-bottom: 12px; }
-    input[type="text"] {
+    input[type="text"], textarea {
       width: 100%; padding: 9px 11px; border-radius: 10px;
       border: 1px solid rgba(158, 194, 255, 0.32);
       background: rgba(6, 11, 22, 0.9); color: var(--text); font-size: 12px;
-      margin-bottom: 10px; outline: none;
+      margin-bottom: 10px; outline: none; font-family: inherit;
     }
+    textarea { min-height: 68px; resize: vertical; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10.5px; }
     .cosmetics-note {
       padding: 9px 12px; border-radius: 10px; font-size: 11px; font-weight: 700;
       background: rgba(255, 209, 102, 0.1); border: 1px solid rgba(255, 209, 102, 0.25);
@@ -125,28 +126,19 @@
 
     /* 3D FLOATING IPAD CSS3D FRAME */
     .ipad-shell {
-      width: 960px;
-      height: 680px;
+      width: 960px; height: 680px;
       background: #0b1220;
       border: 18px solid #1e293b;
       border-radius: 36px;
       box-shadow: 0 24px 60px rgba(0, 0, 0, 0.8), inset 0 0 0 2px rgba(148, 184, 255, 0.35);
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
+      display: flex; flex-direction: column; overflow: hidden;
       pointer-events: auto;
     }
     .ipad-topbar {
-      height: 42px;
-      background: #11192b;
+      height: 42px; background: #11192b;
       border-bottom: 1px solid rgba(148, 184, 255, 0.22);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 0 16px;
-      font-size: 12px;
-      font-weight: 700;
-      color: #cbd5e1;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 16px; font-size: 12px; font-weight: 700; color: #cbd5e1;
       cursor: grab;
     }
     .ipad-topbar:active { cursor: grabbing; }
@@ -268,9 +260,9 @@
       <div class="help">
         <strong>Controls:</strong><br />
         &bull; <strong>[B] / Esc:</strong> Toggle Menu (closes cleanly).<br />
-        &bull; <strong>[X]:</strong> P2P Global Server Status &amp; Room Codes.<br />
+        &bull; <strong>[X]:</strong> P2P Global Server Status, Room Codes &amp; Direct WebRTC SDP.<br />
         &bull; <strong>[V]:</strong> Spinning Star iPad spawn / burst stow · Drag top bar or <strong>[F]</strong> to grab/reposition.<br />
-        &bull; <strong>Shop Jump:</strong> Climb the Mall Shop stairs to the balcony and leap into the Forest, or tag with <strong>[T]</strong> / touch.
+        &bull; <strong>VR Push:</strong> Push your controllers against floors, decks, or tree trunks like Gorilla Tag.
       </div>
     </div>
   </div>
@@ -287,11 +279,19 @@
       <div class="code-log" id="peerListLog">Waiting for Tester-1...</div>
       <div class="section-lbl">Optional Custom P2P Room Suffix</div>
       <input id="joinCodeInput" type="text" maxlength="16" placeholder="Leave blank for GLOBAL" />
-      <div style="display:flex;gap:8px;margin-bottom:10px;">
+      <div style="display:flex;gap:8px;margin-bottom:12px;">
         <button id="reconnectP2pBtn" class="primary" style="flex:1;">Reconnect P2P</button>
         <button id="toggleItBtn" style="flex:1;">Toggle IT [T]</button>
       </div>
-      <div class="help">Uses PeerJS WebRTC data channels with automatic Tester-1, Tester-2, Tester-3 slot assignment.</div>
+
+      <div class="section-lbl">Cross-Device Direct WebRTC Fallback (If Canvas Blocks PeerJS)</div>
+      <div style="display:flex;gap:8px;margin-bottom:8px;">
+        <button id="rtcCreateOfferBtn" style="flex:1;">1. Create Offer</button>
+        <button id="rtcAcceptOfferBtn" style="flex:1;">2. Paste Offer -> Answer</button>
+        <button id="rtcApplyAnswerBtn" style="flex:1;">3. Apply Answer</button>
+      </div>
+      <textarea id="rtcSignalBox" placeholder="Offer/Answer JSON appears here..."></textarea>
+      <div class="help">Same-device tabs auto-sync via BroadcastChannel. For separate devices when WebSockets are blocked, exchange Offer/Answer JSON above.</div>
     </div>
   </div>
 
@@ -349,8 +349,13 @@
         if (bar) bar.style.width = "100%";
       };
       window.addEventListener("error", (e) => {
-        if (e.message && e.message.includes("Script error")) return;
-        showStartupError(e.message || "Graphics startup error");
+        const msg = String(e.message || "");
+        if (msg.includes("peerjs.com") && msg.includes("SecurityError")) {
+          e.preventDefault();
+          return;
+        }
+        if (msg.includes("Script error")) return;
+        showStartupError(msg || "Graphics startup error");
       });
       window.addEventListener("unhandledrejection", (e) => {
         showStartupError(e.reason?.message || String(e.reason || "Async startup error"));
@@ -761,14 +766,12 @@
       addBox(W, 0.6, 26, cx, roofH + 0.3,  47, matPoolRoof, false);
       addBox(W, 0.35, 68, cx, roofH + 0.15, 0, matGlass, false);
 
-      // Glowing dome arches
       const archMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
       for (let ax = 136; ax <= 228; ax += 23) {
         const arch = new THREE.Mesh(new THREE.TorusGeometry(28, 0.45, 10, 36, Math.PI), archMat);
         arch.position.set(ax, 0, 0); arch.rotation.y = Math.PI * 0.5; scene.add(arch);
       }
 
-      // Main wave pool + animated surface ripples
       const wavePool = addBox(54, 0.24, 42, 163, 0.12, -30, matWater, false);
       animatedProps.push({ type: "wave", mesh: wavePool, baseY: 0.12 });
       for (let i = 0; i < 6; i++) {
@@ -782,7 +785,6 @@
         poolRipples.push({ ring, baseScale: 1 + i * 0.22, phase: i * 0.9 });
       }
 
-      // Poolside loungers
       const loungerMat = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.65 });
       for (let lz = -46; lz <= -14; lz += 8) {
         addBox(2.2, 0.35, 1.0, 196, 0.18, lz, loungerMat, false);
@@ -820,7 +822,7 @@
       ], 0x22c55e, new THREE.Vector3(218, 8.8, 0));
     }
 
-    // 5. MASSIVE SUNNY GORILLA TAG FOREST MAP (REACHABLE BY CLIMBING SHOP STAIRS & JUMPING)
+    // 5. MASSIVE SUNNY GORILLA TAG FOREST MAP
     function buildGorillaTagForest() {
       const ground = new THREE.Mesh(new THREE.BoxGeometry(560, 1.2, 560), matGtagGrass);
       ground.position.set(210, -0.95, 0);
@@ -828,12 +830,10 @@
       scene.add(ground);
       addFloor(-120, 480, -260, 260, -0.35, "grass");
 
-      // Bright sunny sky dome
       const sunOrb = new THREE.Mesh(new THREE.SphereGeometry(14, 24, 20), new THREE.MeshBasicMaterial({ color: 0xfff3a1 }));
       sunOrb.position.set(340, 110, -90);
       scene.add(sunOrb);
 
-      // Forest perimeter boundary pillars
       for (let z = -140; z <= 140; z += 28) {
         addBox(3.5, 18, 3.5, 395, 9, z, matBark, true);
       }
@@ -842,7 +842,6 @@
         addBox(3.5, 18, 3.5, x, 9,  145, matBark, true);
       }
 
-      // Climbable Gorilla Tag treehouses, platforms & bridges
       const treeSpots = [
         [274, -22, 11], [296, 36, 14], [312, -52, 16], [332, 12, 13],
         [348, -18, 17], [362, 54, 15], [374, -68, 18], [285, -78, 12]
@@ -857,12 +856,10 @@
         scene.add(canopy);
       });
 
-      // Sky bridges connecting platforms
       addBox(24, 0.5, 2.8, 285, 10.6, 7, matTimber, true, true, "wood");
       addBox(22, 0.5, 2.8, 322, 12.6, -3, matTimber, true, true, "wood");
       addBox(26, 0.5, 2.8, 355, 14.6, 18, matTimber, true, true, "wood");
 
-      // Jump pads / stump stairs
       addStaircase(262, 14, 4.0, 9.0, -0.35, 5.5, "x", 1, 12, matBark);
       addSign(9.0, 2.0, 258, 4.2, 22, -Math.PI * 0.5, "GORILLA TAG FOREST", "PRESS [T] OR TOUCH TO TAG · CLIMB TREES", "#14532d", "#fde047");
     }
@@ -873,9 +870,7 @@
     buildIndoorWaterpark();
     buildGorillaTagForest();
 
-    // =========================================================================
     // CIRCLE HANDS + VR POINTER RAYS + TAG RING
-    // =========================================================================
     function createCircleHand() {
       const g = new THREE.Group();
       g.add(new THREE.Mesh(new THREE.SphereGeometry(0.115, 18, 16), matGlowOrb));
@@ -944,15 +939,35 @@
       itRing.visible = state.isIt;
     }
 
-    // =========================================================================
-    // P2P GLOBAL AUTO-JOIN MESH (Tester-1, Tester-2, Tester-3...)
-    // =========================================================================
-    const remotePlayers = new Map(); // peerId -> { group, mat, labelEl, data }
+    // P2P GLOBAL AUTO-JOIN MESH (BroadcastChannel + PeerJS with SecurityError guard + WebRTC fallback)
+    const remotePlayers = new Map();
     let peer = null;
     const dataConns = new Map();
     const p2pStatusBanner = document.getElementById("p2pStatusBanner");
     const peerListLog = document.getElementById("peerListLog");
     const osNetStatus = document.getElementById("osNetStatus");
+
+    const bc = typeof BroadcastChannel === "function" ? new BroadcastChannel("craze-runners-p2p") : null;
+    if (bc) {
+      bc.onmessage = (ev) => {
+        const msg = ev.data;
+        if (!msg || msg.slotId === state.slotId) return;
+        if (msg.type === "state") {
+          const rp = ensureRemotePlayer(msg.slotId, msg.name || msg.slotId, msg.glow, msg.isIt);
+          rp.data.x = msg.x; rp.data.y = msg.y; rp.data.z = msg.z; rp.data.yaw = msg.yaw;
+          rp.data.glow = msg.glow; rp.data.name = msg.name || msg.slotId; rp.data.isIt = Boolean(msg.isIt);
+          rp.data.lastSeen = performance.now();
+          rp.mat.color.set(rp.data.glow);
+          rp.mat.emissive.set(rp.data.isIt ? "#ff3b3b" : rp.data.glow);
+          rp.tag.div.textContent = `${rp.data.name}${rp.data.isIt ? " [IT]" : ""}`;
+        } else if (msg.type === "tagPass" && msg.targetSlot === state.slotId) {
+          state.isIt = true;
+          state.tagCooldown = 2.0;
+          updateTagUI();
+          toast(`${msg.fromName} TAGGED YOU! You are IT!`);
+        }
+      };
+    }
 
     function makeNameTagSprite(text) {
       const div = document.createElement("div");
@@ -998,18 +1013,92 @@
       peerListLog.textContent = `Global Lobby (${peers.length}): ${peers.join(", ")}`;
     }
 
+    // Manual WebRTC direct DataChannel fallback
+    const rtcChannels = new Set();
+    let pendingRtcPc = null;
+    function attachRtcChannel(ch) {
+      ch.onopen = () => {
+        rtcChannels.add(ch);
+        toast("Direct WebRTC peer connected!");
+      };
+      ch.onclose = () => rtcChannels.delete(ch);
+      ch.onmessage = (ev) => {
+        try {
+          const msg = JSON.parse(ev.data);
+          if (!msg || msg.slotId === state.slotId) return;
+          if (msg.type === "state") {
+            const rp = ensureRemotePlayer(msg.slotId, msg.name || msg.slotId, msg.glow, msg.isIt);
+            rp.data.x = msg.x; rp.data.y = msg.y; rp.data.z = msg.z; rp.data.yaw = msg.yaw;
+            rp.data.glow = msg.glow; rp.data.name = msg.name || msg.slotId; rp.data.isIt = Boolean(msg.isIt);
+            rp.data.lastSeen = performance.now();
+            rp.mat.color.set(rp.data.glow);
+            rp.mat.emissive.set(rp.data.isIt ? "#ff3b3b" : rp.data.glow);
+            rp.tag.div.textContent = `${rp.data.name}${rp.data.isIt ? " [IT]" : ""}`;
+          }
+        } catch {}
+      };
+    }
+    async function waitIceComplete(pc) {
+      if (pc.iceGatheringState === "complete") return;
+      await new Promise((res) => {
+        const fn = () => { if (pc.iceGatheringState === "complete") { pc.removeEventListener("icegatheringstatechange", fn); res(); } };
+        pc.addEventListener("icegatheringstatechange", fn);
+        setTimeout(res, 1800);
+      });
+    }
+    const rtcBox = document.getElementById("rtcSignalBox");
+    document.getElementById("rtcCreateOfferBtn").onclick = async () => {
+      const pc = new RTCPeerConnection({ iceServers: [{ urls: "stun:stun.l.google.com:19302" }] });
+      pendingRtcPc = pc;
+      attachRtcChannel(pc.createDataChannel("craze", { ordered: false, maxRetransmits: 0 }));
+      const offer = await pc.createOffer();
+      await pc.setLocalDescription(offer);
+      await waitIceComplete(pc);
+      rtcBox.value = JSON.stringify(pc.localDescription);
+      toast("Offer created — copy & send to brother");
+    };
+    document.getElementById("rtcAcceptOfferBtn").onclick = async () => {
+      const desc = JSON.parse(rtcBox.value.trim());
+      const pc = new RTCPeerConnection({ iceServers: [{ urls: "stun:stun.l.google.com:19302" }] });
+      pendingRtcPc = pc;
+      pc.ondatachannel = (ev) => attachRtcChannel(ev.channel);
+      await pc.setRemoteDescription(desc);
+      const ans = await pc.createAnswer();
+      await pc.setLocalDescription(ans);
+      await waitIceComplete(pc);
+      rtcBox.value = JSON.stringify(pc.localDescription);
+      toast("Answer created — send back to host");
+    };
+    document.getElementById("rtcApplyAnswerBtn").onclick = async () => {
+      if (!pendingRtcPc) return;
+      const desc = JSON.parse(rtcBox.value.trim());
+      await pendingRtcPc.setRemoteDescription(desc);
+      toast("Answer applied!");
+    };
+
     function broadcastP2P(payload) {
-      for (const [id, conn] of dataConns.entries()) {
+      if (bc) {
+        try { bc.postMessage(payload); } catch {}
+      }
+      for (const [, conn] of dataConns.entries()) {
         if (conn && conn.open) {
           try { conn.send(payload); } catch {}
+        }
+      }
+      const raw = JSON.stringify(payload);
+      for (const ch of rtcChannels) {
+        if (ch.readyState === "open") {
+          try { ch.send(raw); } catch {}
         }
       }
     }
 
     function connectToPeer(targetId) {
       if (!peer || targetId === state.slotId || dataConns.has(targetId)) return;
-      const conn = peer.connect(targetId, { reliable: false });
-      attachConn(conn);
+      try {
+        const conn = peer.connect(targetId, { reliable: false });
+        if (conn) attachConn(conn);
+      } catch {}
     }
 
     function attachConn(conn) {
@@ -1045,8 +1134,8 @@
         dataConns.clear();
       }
       if (typeof window.Peer !== "function") {
-        p2pStatusBanner.textContent = "OFFLINE FALLBACK — PeerJS CDN blocked";
-        osNetStatus.textContent = "Offline Local";
+        p2pStatusBanner.textContent = "BROADCAST + RTC MODE — PeerJS CDN blocked";
+        osNetStatus.textContent = "BC/RTC";
         refreshPeerListUI();
         return;
       }
@@ -1057,7 +1146,15 @@
       function tryClaimSlot() {
         const candidateSlot = `Tester-${attempt}`;
         const peerId = `${prefix}${attempt}`;
-        const p = new window.Peer(peerId, { debug: 0 });
+        let p = null;
+        try {
+          p = new window.Peer(peerId, { debug: 0 });
+        } catch {
+          p2pStatusBanner.textContent = `CANVAS WS BLOCKED — LOCAL/RTC MODE (${candidateSlot})`;
+          osNetStatus.textContent = "Local/RTC";
+          refreshPeerListUI();
+          return;
+        }
         peer = p;
 
         p.on("open", () => {
@@ -1076,7 +1173,6 @@
           refreshPeerListUI();
           toast(`Joined P2P Global as ${candidateSlot}`);
 
-          // Probe neighbor slots 1..12 so peers mesh automatically
           for (let i = 1; i <= 12; i++) {
             if (i !== attempt) connectToPeer(`${prefix}${i}`);
           }
@@ -1085,6 +1181,15 @@
         p.on("connection", (conn) => attachConn(conn));
 
         p.on("error", (err) => {
+          const msg = String(err?.message || err || "");
+          if (msg.includes("SecurityError") || msg.includes("WebSocket") || err?.type === "socket-error" || err?.type === "server-error") {
+            p2pStatusBanner.textContent = `CANVAS WS BLOCKED — LOCAL/RTC MODE (${candidateSlot})`;
+            osNetStatus.textContent = "Local/RTC";
+            try { p.destroy(); } catch {}
+            peer = null;
+            refreshPeerListUI();
+            return;
+          }
           if (err && err.type === "unavailable-id" && attempt < 20) {
             attempt += 1;
             try { p.destroy(); } catch {}
@@ -1096,14 +1201,29 @@
           }
         });
       }
-      tryClaimSlot();
+      try {
+        tryClaimSlot();
+      } catch {
+        p2pStatusBanner.textContent = "CANVAS WS BLOCKED — LOCAL/RTC MODE";
+        osNetStatus.textContent = "Local/RTC";
+        refreshPeerListUI();
+      }
     }
+
+    window.addEventListener("error", (e) => {
+      const msg = String(e.message || "");
+      if (msg.includes("peerjs.com") && msg.includes("SecurityError")) {
+        if (peer) { try { peer.destroy(); } catch {} peer = null; }
+        p2pStatusBanner.textContent = "CANVAS WS BLOCKED — LOCAL/RTC MODE";
+        osNetStatus.textContent = "Local/RTC";
+        refreshPeerListUI();
+        e.preventDefault();
+      }
+    });
 
     startGlobalP2P();
 
-    // =========================================================================
     // SPINNING STAR SPAWN, BURST STOW & GRABBABLE 3D STAR OS IPAD
-    // =========================================================================
     function makeStarGeometry(outerR = 0.28, innerR = 0.11, points = 5) {
       const shape = new THREE.Shape();
       for (let i = 0; i < points * 2; i++) {
@@ -1220,7 +1340,6 @@
     }
     function toggleIpad() { setIpadVisible(!state.ipadVisible); }
 
-    // Grab iPad top bar on desktop
     const ipadDragHandle = ipadEl.querySelector("#ipadDragHandle");
     ipadDragHandle.addEventListener("pointerdown", (e) => {
       if (e.target.tagName === "BUTTON") return;
@@ -1243,9 +1362,7 @@
     document.getElementById("toggleIpadBtn").onclick = toggleIpad;
     document.getElementById("ipadMenuBtn").onclick = () => { setMenuOpen(false); setIpadVisible(true); };
 
-    // =========================================================================
-    // MENUS (CLEAN CLOSE), P2P, TAG & PRO PC DESK
-    // =========================================================================
+    // MENUS, P2P, TAG & PRO PC DESK
     const wristMenu = document.getElementById("wristMenu");
     const codesMenu = document.getElementById("codesMenu");
     const pcDeskOverlay = document.getElementById("pcDeskOverlay");
@@ -1254,13 +1371,11 @@
       el.classList.toggle("hidden", !open);
       el.style.display = open ? "flex" : "none";
     }
-
     function setMenuOpen(open) {
       state.menuOpen = Boolean(open);
       setOverlayVisibility(wristMenu, state.menuOpen);
       if (state.menuOpen) {
-        state.codesOpen = false;
-        setOverlayVisibility(codesMenu, false);
+        state.codesOpen = false; setOverlayVisibility(codesMenu, false);
         if (document.pointerLockElement === renderer.domElement) document.exitPointerLock?.();
       }
     }
@@ -1268,8 +1383,7 @@
       state.codesOpen = Boolean(open);
       setOverlayVisibility(codesMenu, state.codesOpen);
       if (state.codesOpen) {
-        state.menuOpen = false;
-        setOverlayVisibility(wristMenu, false);
+        state.menuOpen = false; setOverlayVisibility(wristMenu, false);
         if (document.pointerLockElement === renderer.domElement) document.exitPointerLock?.();
       }
     }
@@ -1299,8 +1413,7 @@
     document.getElementById("saveNameBtn").onclick = applyPlayerName;
     document.getElementById("reconnectP2pBtn").onclick = startGlobalP2P;
     document.getElementById("toggleItBtn").onclick = () => {
-      state.isIt = !state.isIt;
-      updateTagUI();
+      state.isIt = !state.isIt; updateTagUI();
       toast(state.isIt ? "You are now IT!" : "You are now a Runner");
     };
 
@@ -1348,7 +1461,7 @@
     document.getElementById("tpPark").onclick   = () => warpTo("park",   "Upgraded Waterpark");
     document.getElementById("tpForest").onclick = () => warpTo("forest", "Gorilla Tag Forest");
 
-    // MOVEMENT & INPUT
+    // MOVEMENT & VR HAND-PUSH LOCOMOTION
     const velocity = new THREE.Vector3();
     const keys = {};
     let yaw = -Math.PI * 0.5, pitch = 0, slapL = 0, slapR = 0;
@@ -1387,6 +1500,63 @@
       velocity.x += -Math.sin(yaw) * 4.5 * state.speed; velocity.z += -Math.cos(yaw) * 4.5 * state.speed;
       if (state.grounded) velocity.y = Math.max(velocity.y, 4.4);
     }
+
+    const vrHandPrev = [
+      { pos: new THREE.Vector3(), hasPrev: false },
+      { pos: new THREE.Vector3(), hasPrev: false }
+    ];
+    function stepVRHandPush(dt, session) {
+      if (!session || dt <= 0) return;
+      const ctrls = [ctrl0, ctrl1];
+      let contacts = 0;
+      const pushSum = new THREE.Vector3();
+
+      for (let i = 0; i < 2; i++) {
+        const c = ctrls[i];
+        if (!c.visible) continue;
+        const cur = new THREE.Vector3();
+        c.getWorldPosition(cur);
+        const prevObj = vrHandPrev[i];
+        if (prevObj.hasPrev) {
+          const handVel = cur.clone().sub(prevObj.pos).divideScalar(dt);
+          const supY = computeSupportY(cur);
+          let touching = cur.y <= supY + 0.16;
+          let normal = new THREE.Vector3(0, 1, 0);
+
+          if (!touching) {
+            for (let w = 0; w < wallBoxes.length; w++) {
+              const b = wallBoxes[w];
+              if (cur.y < b.minY - 0.15 || cur.y > b.maxY + 0.15) continue;
+              const cx = THREE.MathUtils.clamp(cur.x, b.minX, b.maxX);
+              const cz = THREE.MathUtils.clamp(cur.z, b.minZ, b.maxZ);
+              const dx = cur.x - cx, dz = cur.z - cz;
+              const dist = Math.hypot(dx, dz);
+              if (dist < 0.22) {
+                touching = true;
+                normal.set(dx / (dist || 0.001), 0.35, dz / (dist || 0.001)).normalize();
+                break;
+              }
+            }
+          }
+
+          if (touching) {
+            const intoSurface = -handVel.dot(normal);
+            if (intoSurface > 0.18) {
+              contacts++;
+              pushSum.addScaledVector(normal, Math.min(11.0, intoSurface * 2.1 * state.speed));
+            }
+          }
+        }
+        prevObj.pos.copy(cur);
+        prevObj.hasPrev = true;
+      }
+
+      if (contacts > 0) {
+        const boost = contacts === 2 ? 1.25 : 1.0;
+        velocity.addScaledVector(pushSum, boost);
+      }
+    }
+
     function tryTagNearby() {
       if (!state.isIt || state.tagCooldown > 0) return;
       let closestId = null, bestDist = 3.2;
@@ -1516,7 +1686,10 @@
       vrOrbL.visible = isXR; vrOrbR.visible = isXR;
       vrRayL.visible = isXR; vrRayR.visible = isXR;
 
-      if (isXR) pollXRControllers(renderer.xr.getSession());
+      if (isXR) {
+        pollXRControllers(renderer.xr.getSession());
+        stepVRHandPush(dt, renderer.xr.getSession());
+      }
       if (state.tagCooldown > 0) state.tagCooldown = Math.max(0, state.tagCooldown - dt);
 
       if (!isXR) {
@@ -1579,7 +1752,6 @@
       itRing.rotation.z = t * 3.2;
       mirrorAvatar.position.copy(playerRig.position); mirrorAvatar.rotation.y = yaw;
 
-      // Sync remote P2P players & proximity tag
       const now = performance.now();
       for (const [id, rp] of remotePlayers.entries()) {
         if (now - rp.data.lastSeen > 12000) { removeRemotePlayer(id); continue; }
@@ -1608,7 +1780,6 @@
         });
       }
 
-      // iPad spawn, grab & burst
       if (state.ipadAnim === "spawning") {
         state.ipadAnimT += dt;
         const p = Math.min(1, state.ipadAnimT / 0.55);
