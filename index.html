@@ -464,6 +464,7 @@
         Cabin: Check the PC &amp; Keyboard by the door.<br />
         East Hallway: Cosmetic Store &amp; Mirrors.<br />
         West Crack: Cave Maze &amp; Shadow Entity.<br />
+        Forest: climb with VR grip or hold F.<br />
         Desktop: Click look · WASD move · Q/E or L/R click push · M VR settings · R Cabin<br />
         VR: Push off surfaces with your hands · Left menu / M opens height &amp; arm settings
       </div>
@@ -787,7 +788,7 @@
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.24;
+    renderer.toneMappingExposure = 1.18;
     renderer.xr.enabled = true;
     document.body.appendChild(renderer.domElement);
 
@@ -797,7 +798,10 @@
     const rimDirLight = new THREE.DirectionalLight(0xffd7a8, 0.45);
     rimDirLight.position.set(12, 18, -10);
     rimDirLight.castShadow = true;
-    rimDirLight.shadow.mapSize.set(1024, 1024);
+    rimDirLight.shadow.mapSize.set(2048, 2048);
+    Object.assign(rimDirLight.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30 });
+    rimDirLight.shadow.normalBias = 0.04;
+    scene.add(rimDirLight.target);
     rimDirLight.shadow.camera.near = 0.5;
     rimDirLight.shadow.camera.far = 90;
     rimDirLight.shadow.bias = -0.00025;
@@ -1084,12 +1088,14 @@
     const caveLanternLights = [];
     const animatedDecor = [];
     const dreamcoreLights = [];
+    const HOME_SCALE = 1.35;
     const worldMapStarts = {
-      cabin: new THREE.Vector3(0.4, 0, -2.2),
-      backrooms: new THREE.Vector3(70, 0, -49),
-      grove: new THREE.Vector3(190, 0, 0),
-      cave: new THREE.Vector3(-9.3, 0, 0),
-      obby: new THREE.Vector3(310, 0, 0)
+      cabin: new THREE.Vector3(0.5, 0, -3.0),
+      backrooms: new THREE.Vector3(202, 0, -72),
+      grove: new THREE.Vector3(600, 0, -6),
+      cave: new THREE.Vector3(-12.6, 0, 0),
+      obby: new THREE.Vector3(900, 0, 0),
+      forest: new THREE.Vector3(1300, 0, 9)
     };
     let currentMap = "cabin";
     let dreamcoreExit = new THREE.Vector3(0,0,0);
@@ -1628,31 +1634,68 @@
     let monsterAlerted = false;
     let monsterLostTimer = 0;
     const monsterRaycaster = new THREE.Raycaster();
+    let caveNav = null;
+    // Breadth-first search so the shadow walks the corridors instead of into walls
+    function caveCell(p) {
+      const n = caveNav, x = p.x / HOME_SCALE, z = p.z / HOME_SCALE;
+      return [Math.floor((z - n.originZ) / n.cellSize), n.cols - 1 - Math.floor((n.originX - x) / n.cellSize)];
+    }
+    function cavePoint(r, c) {
+      const n = caveNav;
+      return new THREE.Vector3((n.originX - (n.cols - 1 - c + 0.5) * n.cellSize) * HOME_SCALE, 0, (n.originZ + (r + 0.5) * n.cellSize) * HOME_SCALE);
+    }
+    function cavePath(from, to) {
+      const n = caveNav, [sr, sc] = caveCell(from), [tr, tc] = caveCell(to);
+      const open = (r, c) => r >= 0 && c >= 0 && r < n.rows && c < n.cols && !n.grid[r][c];
+      if (!open(sr, sc) || !open(tr, tc)) return [];
+      const prev = new Map([[sr * n.cols + sc, -1]]), queue = [[sr, sc]];
+      for (let i = 0; i < queue.length; i++) {
+        const [r, c] = queue[i];
+        for (const [nr, nc] of [[r+1,c],[r-1,c],[r,c+1],[r,c-1]]) {
+          const k = nr * n.cols + nc;
+          if (open(nr, nc) && !prev.has(k)) { prev.set(k, r * n.cols + c); queue.push([nr, nc]); }
+        }
+      }
+      let k = tr * n.cols + tc;
+      if (!prev.has(k)) return [];
+      const path = [];
+      while (prev.get(k) !== -1) { path.unshift(cavePoint(Math.floor(k / n.cols), k % n.cols)); k = prev.get(k); }
+      return path;
+    }
     const wallMeshes = [];
     let monsterTarget = new THREE.Vector3(-18, 0, 0);
 
     function buildCaveMaze() {
       // 11x11 Grid Maze starting west of X = -7.0 (each cell = 2.6m)
       const cellSize = 2.6;
-      const rows = 11;
-      const cols = 11;
+      const rows = 17;
+      const cols = 17;
       const originX = -7.2; // East edge of maze meets cabin crack at X = -7.0
       const originZ = -(rows * cellSize) * 0.5;
 
-      // 1 = solid rock wall, 0 = walkable cave tunnel
-      const grid = [
-        [1,1,1,1,1,1,1,1,1,1,1],
-        [1,0,0,0,1,0,0,0,0,0,1],
-        [1,0,1,0,1,0,1,1,1,0,1],
-        [1,0,1,0,0,0,0,0,1,0,1],
-        [1,0,1,1,1,1,1,0,1,0,1],
-        [1,0,0,0,0,0,1,0,0,0,0],
-        [1,1,1,0,1,0,1,1,1,0,1],
-        [1,0,0,0,1,0,0,0,1,0,1],
-        [1,0,1,1,1,1,1,0,1,0,1],
-        [1,0,0,0,0,0,0,0,0,0,1],
-        [1,1,1,1,1,1,1,1,1,1,1]
-      ];
+      // 1 = solid rock wall, 0 = walkable cave tunnel (seeded, so it is the same every visit)
+      const grid = Array.from({ length: rows }, () => Array(cols).fill(1));
+      const mazeRng = mulberry32(5150);
+      const dig = [[1, 1]];
+      grid[1][1] = 0;
+      while (dig.length) {
+        const [r, c] = dig[dig.length - 1];
+        const next = [[2,0],[-2,0],[0,2],[0,-2]]
+          .map(([dr, dc]) => [r + dr, c + dc, r + dr / 2, c + dc / 2])
+          .filter(([nr, nc]) => nr > 0 && nc > 0 && nr < rows - 1 && nc < cols - 1 && grid[nr][nc]);
+        if (!next.length) { dig.pop(); continue; }
+        const [nr, nc, mr, mc] = next[Math.floor(mazeRng() * next.length)];
+        grid[mr][mc] = grid[nr][nc] = 0;
+        dig.push([nr, nc]);
+      }
+      // Extra loops so you can escape the shadow
+      for (let r = 1; r < rows - 1; r++) for (let c = 1; c < cols - 1; c++) {
+        if (grid[r][c] && (r + c) % 2 === 1 && mazeRng() < 0.14) grid[r][c] = 0;
+      }
+      // Entrance from the cabin
+      const mid = (rows - 1) / 2;
+      grid[mid][cols - 1] = 0; grid[mid][cols - 2] = 0; grid[mid][cols - 3] = 0;
+      caveNav = { grid, rows, cols, cellSize, originX, originZ };
 
       const totalW = cols * cellSize;
       const totalD = rows * cellSize;
@@ -1679,27 +1722,8 @@
         }
       }
 
-      // Deterministic cave loop path so the entity follows a real corridor route unless it sees you
-      const loopCoords = [
-        [5, 8], [5, 5], [3, 5], [1, 5], [1, 9], [5, 9], [9, 9], [9, 1], [7, 1], [5, 1], [5, 3]
-      ];
-      for (const [r, c] of loopCoords) {
-        const px = originX - (cols - 1 - c + 0.5) * cellSize;
-        const pz = originZ + (r + 0.5) * cellSize;
-        cavePatrolPath.push(new THREE.Vector3(px, 0, pz));
-      }
-      if (cavePatrolPath.length > 0) {
-        monsterTarget.copy(cavePatrolPath[0]);
-      }
-
       // Dim crystal lanterns inside the cave maze
-      const lanternCoords = [
-        [-11.0, 0],
-        [-18.8, -7.8],
-        [-18.8, 7.8],
-        [-29.2, -7.8],
-        [-29.2, 7.8]
-      ];
+      const lanternCoords = [[-11, 0], [-19, -13], [-19, 13], [-30, -17], [-30, 0], [-30, 17], [-44, -13], [-44, 13]];
       lanternCoords.forEach(([lx, lz], idx) => {
         const l = new THREE.PointLight(0x38bdf8, 1.9, 10.5);
         l.position.set(lx, 2.8, lz);
@@ -1751,9 +1775,7 @@
       scene.add(shrineLight);
 
       // Remaining 6 Collectible Orbs hidden through the Cave Maze
-      const orbCells = [
-        [1, 5], [3, 7], [5, 2], [7, 1], [7, 5], [9, 8]
-      ];
+      const orbCells = [[1, 7], [5, 13], [7, 3], [11, 1], [13, 9], [15, 15]];
       orbCells.forEach(([r, c], idx) => {
         const ox = originX - (cols - 1 - c + 0.5) * cellSize;
         const oz = originZ + (r + 0.5) * cellSize;
@@ -1766,7 +1788,7 @@
     // =========================================================================
     const backroomsWalls = [];
     function buildDreamcoreBackrooms() {
-      const originX=70, originZ=-50, cell=5.1, rows=21, cols=21, wallH=3.55, wallT=.24;
+      const originX=200, originZ=-74, cell=5.1, rows=29, cols=29, wallH=3.55, wallT=.24;
       const rng=mulberry32(420269);
       const cells=Array.from({length:rows},()=>Array.from({length:cols},()=>({n:true,e:true,s:true,w:true,seen:false})));
       const stack=[[0,0]]; cells[0][0].seen=true;
@@ -1782,7 +1804,7 @@
         cells[r][c][dir]=false; cells[nr][nc][opp]=false; cells[nr][nc].seen=true; stack.push([nr,nc]);
       }
       // A few side loops prevent the maze feeling like a clean puzzle grid.
-      for(let i=0;i<38;i++) {
+      for(let i=0;i<80;i++) {
         const r=1+Math.floor(rng()*(rows-2)),c=1+Math.floor(rng()*(cols-2));
         const dir=["n","e","s","w"][Math.floor(rng()*4)];
         if(dir==="n"&&r>0){cells[r][c].n=false;cells[r-1][c].s=false;}
@@ -1903,12 +1925,12 @@
     }
 
     function buildMoonlitGrove() {
-      const cx=190,cz=0,extent=58;
-      const sky=new THREE.Mesh(new THREE.SphereGeometry(90,24,16),new THREE.MeshBasicMaterial({color:0x111a39,side:THREE.BackSide}));sky.position.set(cx,8,cz);scene.add(sky);
+      const cx=600,cz=0,extent=105;
+      const sky=new THREE.Mesh(new THREE.SphereGeometry(150,24,16),new THREE.MeshBasicMaterial({color:0x111a39,side:THREE.BackSide,fog:false}));sky.position.set(cx,8,cz);scene.add(sky);
       const grassCanvas=document.createElement("canvas");grassCanvas.width=grassCanvas.height=256;
       const gc=grassCanvas.getContext("2d");gc.fillStyle="#293a56";gc.fillRect(0,0,256,256);
       const rg=mulberry32(7771);for(let i=0;i<2600;i++){gc.fillStyle=rg()>.5?"rgba(151,139,209,.12)":"rgba(20,35,57,.22)";gc.fillRect(rg()*256,rg()*256,1+rg()*2,1+rg()*3);}
-      const grassTex=new THREE.CanvasTexture(grassCanvas);grassTex.wrapS=grassTex.wrapT=THREE.RepeatWrapping;grassTex.repeat.set(18,18);grassTex.colorSpace=THREE.SRGBColorSpace;
+      const grassTex=new THREE.CanvasTexture(grassCanvas);grassTex.wrapS=grassTex.wrapT=THREE.RepeatWrapping;grassTex.repeat.set(34,34);grassTex.colorSpace=THREE.SRGBColorSpace;
       const grass=new THREE.Mesh(new THREE.PlaneGeometry(extent*2,extent*2),new THREE.MeshStandardMaterial({map:grassTex,color:0x8f9bc4,roughness:1}));grass.rotation.x=-Math.PI/2;grass.position.set(cx,-.03,cz);scene.add(grass);
       const groveLight=new THREE.HemisphereLight(0xa8baff,0x1b2840,.9);groveLight.position.set(cx,30,cz);scene.add(groveLight);
       const moon=new THREE.Mesh(new THREE.SphereGeometry(5,24,20),new THREE.MeshBasicMaterial({color:0xe1e8ff}));moon.position.set(cx+34,34,cz-48);scene.add(moon);
@@ -1916,8 +1938,8 @@
       const trunkMat=new THREE.MeshStandardMaterial({color:0x27304b,roughness:.92});
       const foliage=[0x39446f,0x4c4f82,0x394f70,0x5a4778].map(col=>new THREE.MeshStandardMaterial({color:col,roughness:.9}));
       const rng=mulberry32(83421);
-      for(let i=0;i<90;i++) {
-        const a=rng()*Math.PI*2,r=12+Math.sqrt(rng())*48,x=cx+Math.cos(a)*r,z=cz+Math.sin(a)*r;
+      for(let i=0;i<220;i++) {
+        const a=rng()*Math.PI*2,r=12+Math.sqrt(rng())*90,x=cx+Math.cos(a)*r,z=cz+Math.sin(a)*r;
         if(Math.abs(x-cx)<7&&Math.abs(z-cz)<7)continue;
         const h=4.2+rng()*5.2;
         addProp(new THREE.CylinderGeometry(.18+rng()*.12,.34+rng()*.14,h,9),trunkMat,x,h/2,z);
@@ -1955,6 +1977,7 @@
       worldMapStarts.grove.set(cx,0,cz-6);
     }
 
+    const MONSTER_HOME = new THREE.Vector3(-57.1, 0, 24.6);
     function buildShadowMonster() {
       const root = new THREE.Group();
       const shadowMat = new THREE.MeshStandardMaterial({
@@ -2005,7 +2028,7 @@
       armR.rotation.x = 0.22;
       root.add(armR);
 
-      root.position.set(-24.0, 0, 5.2);
+      root.position.copy(MONSTER_HOME);
       scene.add(root);
       shadowMonster = root;
       shadowMonsterObj = { headGroup, armL, armR };
@@ -2017,11 +2040,12 @@
       const target = new THREE.Vector3(playerRig.position.x, 1.05, playerRig.position.z);
       const dir = target.clone().sub(origin);
       const dist = dir.length();
-      if (dist > 15.5) return false;
+      if (dist > 18) return false;
+      scene.updateMatrixWorld();
       dir.normalize();
       monsterRaycaster.set(origin, dir);
       monsterRaycaster.far = dist;
-      const hits = monsterRaycaster.intersectObjects(wallMeshes, false);
+      const hits = monsterRaycaster.intersectObjects(currentMap === "backrooms" ? backroomsWalls : wallMeshes, false);
       return hits.length === 0;
     }
 
@@ -2034,33 +2058,39 @@
       death.classList.add("active");death.setAttribute("aria-hidden","false");
       velocity.set(0,0,0);
       if(shadowMonster) monsterAlerted=false;
+      // The DOM respawn button cannot be seen in a headset, so respawn automatically there
+      if(renderer.xr.isPresenting)setTimeout(()=>document.getElementById("deathReturn").click(),2200);
     }
     document.getElementById("deathReturn").addEventListener("click",()=>{
       const death=document.getElementById("deathOverlay");
       death.classList.remove("active");death.setAttribute("aria-hidden","true");
       const respawn=worldMapStarts[currentMap]||worldMapStarts.cabin;
       playerRig.position.copy(respawn);velocity.set(0,0,0);state.grounded=true;
-      if(currentMap==="backrooms"&&shadowMonster)shadowMonster.position.set(70+5.1*10.5,0,-50+5.1*10.5);
-      else if(shadowMonster)shadowMonster.position.set(-24,0,5.2);
+      if(currentMap==="backrooms"&&shadowMonster)shadowMonster.position.set(200+5.1*14.5,0,-74+5.1*14.5);
+      else if(shadowMonster)shadowMonster.position.copy(MONSTER_HOME);
     });
 
 
     // SKYBRIDGE OBBY: floating platforms, checkpoints and a finish badge.
-    let obbyCheckpoint = new THREE.Vector3(310,0,0);
+    let obbyCheckpoint = new THREE.Vector3(900,0,0);
+    const obbyFinish = new THREE.Vector3();
     function buildSkybridgeObby() {
-      const ox=310, oz=0;
+      const ox=900, oz=0;
       const skyMat=new THREE.MeshStandardMaterial({color:0x101a38,roughness:.95});
       const platformMats=[
         new THREE.MeshStandardMaterial({color:0x5f8cff,metalness:.22,roughness:.35,emissive:0x142b66,emissiveIntensity:.35}),
         new THREE.MeshStandardMaterial({color:0xb879ff,metalness:.18,roughness:.38,emissive:0x421866,emissiveIntensity:.3}),
         new THREE.MeshStandardMaterial({color:0x55d6c2,metalness:.2,roughness:.32,emissive:0x124b48,emissiveIntensity:.32})
       ];
-      const base=new THREE.Mesh(new THREE.BoxGeometry(90,.5,65),skyMat);
-      base.position.set(ox+22,-7,oz);scene.add(base);
-      const platforms=[
-        [0,-.5,0,7,1,7],[8,1.2,-1,5,.8,5],[15,2.4,2,5,.8,5],[22,3.6,-2,5,.8,5],
-        [29,4.8,2,5,.8,5],[36,6,-2,5,.8,5],[43,7.2,1,6,.8,6],[51,8.4,-1,8,1,8]
-      ];
+      const base=new THREE.Mesh(new THREE.BoxGeometry(190,.5,90),skyMat);
+      base.position.set(ox+70,-32,oz);scene.add(base);
+      const platforms=[[0,-.5,0,7,1,7]];
+      for(let i=1;i<=22;i++) {
+        const end=i===22, rest=i%7===0;
+        platforms.push([i*6.4, -.5+i*.95, Math.sin(i*.9)*4.5, end?9:rest?6:4, .8, end?9:rest?6:4]);
+      }
+      const last=platforms[platforms.length-1];
+      obbyFinish.set(ox+last[0],last[1]+.4,oz+last[2]);
       platforms.forEach((p,i)=>{
         const [x,y,z,w,h,d]=p;
         const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),platformMats[i%3]);
@@ -2077,22 +2107,247 @@
       });
       // Checkpoint beacon.
       const beacon=new THREE.Mesh(new THREE.CylinderGeometry(.13,.2,2.1,12),new THREE.MeshStandardMaterial({color:0x7fffd4,emissive:0x1bbd9b,emissiveIntensity:1.1}));
-      beacon.position.set(ox+29,5.9,oz+2);scene.add(beacon);
+      beacon.position.set(ox+platforms[14][0],platforms[14][1]+1.4,oz+platforms[14][2]+2);scene.add(beacon);
       const finish=new THREE.Mesh(new THREE.TorusGeometry(1.2,.12,12,48),new THREE.MeshStandardMaterial({color:0xffd36e,emissive:0xffa51e,emissiveIntensity:1.3}));
-      finish.position.set(ox+51,10,oz-1);scene.add(finish);
+      finish.position.copy(obbyFinish).y+=1.6;scene.add(finish);
       const finishLight=new THREE.PointLight(0xffc45e,2.2,12);finishLight.position.copy(finish.position);scene.add(finishLight);
       const label=new THREE.Mesh(new THREE.PlaneGeometry(4,1),new THREE.MeshBasicMaterial({map:createSignTexture("SKYBRIDGE OBBY","REACH THE GOLD RING","#8fc8ff"),transparent:true,side:THREE.DoubleSide}));
       label.position.set(ox+1,2.2,oz-4);scene.add(label);
       obbyCheckpoint.set(ox,0,oz);
     }
 
-    buildWoodCabin();
-    buildHallwayAndStore();
-    buildCaveMaze();
+    // =========================================================================
+    // TALL PINE FOREST (original climbing map)
+    // =========================================================================
+    function buildForest() {
+      const cx = 1300, cz = 0, R = 55;
+      const rng = mulberry32(2468);
+      const flat = (color) => new THREE.MeshLambertMaterial({ color, flatShading: true });
+      const bark = flat(0x7a4f2e), bark2 = flat(0x684126), wood = flat(0xa87445), rock = flat(0x7d8587), rope = flat(0xcfae72);
+      const leaves = [flat(0x2f6b35), flat(0x3d7f3a), flat(0x295c38)];
+      const box = (x, y, z, w, h, d, mat, solid = true, walk = true) => {
+        addProp(new THREE.BoxGeometry(w, h, d), mat, x, y, z);
+        if (solid) addSolidBox(x - w / 2, y - h / 2, z - d / 2, x + w / 2, y + h / 2, z + d / 2);
+        if (walk) addStepBox(x - w / 2, y + h / 2, z - d / 2, x + w / 2, z + d / 2);
+      };
+      const tree = (x, z, r, h) => {
+        addProp(new THREE.CylinderGeometry(r * 0.82, r, h, 9), rng() > 0.5 ? bark : bark2, x, h / 2, z);
+        addSolidBox(x - r * 0.85, 0, z - r * 0.85, x + r * 0.85, h, z + r * 0.85);
+        for (let i = 0; i < 3; i++) addProp(new THREE.ConeGeometry(r * 4.2 - i * r, 4.2, 8), leaves[(i + Math.floor(rng() * 3)) % 3], x, h + i * 2.2, z);
+      };
+
+      const ground = new THREE.Mesh(new THREE.CircleGeometry(R + 12, 48), flat(0x4f7a3a));
+      ground.rotation.x = -Math.PI / 2; ground.position.set(cx, 0, cz); ground.receiveShadow = true; scene.add(ground);
+      addProp(new THREE.CircleGeometry(13, 32).rotateX(-Math.PI / 2), flat(0x8a6f47), cx, 0.02, cz, 1, 0, false);
+
+      // Ring of rocky cliffs keeps you in the map
+      for (let i = 0; i < 72; i++) {
+        const a = (i / 72) * Math.PI * 2, x = cx + Math.cos(a) * R, z = cz + Math.sin(a) * R, h = 9 + rng() * 5;
+        addProp(new THREE.DodecahedronGeometry(3.4, 0), rock, x, h * 0.3, z, [1, h / 5, 1], rng() * 3);
+        addSolidBox(x - 2.7, 0, z - 2.7, x + 2.7, h, z + 2.7);
+      }
+
+      // Giant central tree with a spiral of branch steps up to a deck
+      tree(cx, cz, 2.2, 17);
+      for (let i = 0; i < 16; i++) {
+        const a = i * 0.55, y = 0.55 + i * 0.55;
+        box(cx + Math.cos(a) * 3.2, y, cz + Math.sin(a) * 3.2, 1.8, 0.3, 1.8, wood);
+      }
+      for (const [ox, oz, w, d] of [[-4.5, 0, 3, 8], [4.5, 0, 3, 8], [0, -4.5, 6, 3]]) box(cx + ox, 9.4, cz + oz, w, 0.35, d, wood);
+
+      // Four lookout trees joined to the middle by rope bridges
+      for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const tx = cx + dx * 22, tz = cz + dz * 22;
+        tree(tx, tz, 1.3, 14);
+        box(tx - dx * 3, 6, tz - dz * 3, 4.6, 0.35, 4.6, wood);
+        // ladder stumps up to the platform
+        for (let i = 0; i < 8; i++) box(tx - dx * 3 + (dz ? 3.4 : (i - 3.5) * 0.7), 0.35 + i * 0.36, tz - dz * 3 + (dz ? (i - 3.5) * 0.7 : 3.4), 0.75, 0.7 + i * 0.01, 1.2, bark);
+        for (let i = 0; i <= 11; i++) {
+          const k = i / 11, dist = 17 - k * 11, y = 6.1 + k * 3.3;
+          box(cx + dx * dist, y, cz + dz * dist, dx ? 1.15 : 1.6, 0.18, dz ? 1.15 : 1.6, rope);
+        }
+      }
+
+      // Scattered climbable trees, stumps, boulders and bushes
+      for (let i = 0; i < 70; i++) {
+        const a = rng() * Math.PI * 2, r = 12 + Math.sqrt(rng()) * 37, x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r;
+        if (Math.abs(x - cx) < 3 || Math.abs(z - cz) < 3) continue;
+        tree(x, z, 0.55 + rng() * 0.6, 7 + rng() * 7);
+      }
+      for (let i = 0; i < 22; i++) {
+        const a = rng() * Math.PI * 2, r = 8 + rng() * 40, x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r;
+        const h = 0.4 + rng() * 0.9;
+        box(x, h / 2, z, 1.5, h, 1.5, i % 2 ? rock : bark2);
+        addProp(new THREE.IcosahedronGeometry(0.7, 0), leaves[i % 3], x + 1.6, 0.4, z + 0.8, [1, 0.7, 1]);
+      }
+
+      // Treehouse on the north deck
+      for (const sx of [-2.6, 2.6]) box(cx + sx, 10.8, cz - 4.5, 0.25, 2.5, 3, bark2, true, false);
+      addProp(new THREE.ConeGeometry(4.3, 1.8, 4), flat(0x9b3f32), cx, 13, cz - 4.5, 1, Math.PI / 4);
+
+      // Lanterns and fireflies
+      for (const [x, y, z] of [[6, 3, 6], [-6, 3, 6], [6, 3, -6], [-6, 3, -6], [0, 11.5, -4.5], [22, 8, 0], [-22, 8, 0], [0, 8, 22], [0, 8, -22]]) {
+        addGlowOrb(cx + x, y, cz + z, 0xffc56b, 0.16);
+        const l = new THREE.PointLight(0xffb65c, 4, 14); l.position.set(cx + x, y, cz + z); scene.add(l);
+      }
+      for (let i = 0; i < 60; i++) addGlowOrb(cx + (rng() - 0.5) * 80, 0.8 + rng() * 4, cz + (rng() - 0.5) * 80, 0xd9ff8a, 0.035);
+    }
+
+    // Each map lives in its own group so only the one you are in gets drawn
+    function buildInGroup(...builders) {
+      const before = new Set(scene.children);
+      builders.forEach((b) => b());
+      const group = new THREE.Group();
+      scene.children.filter((o) => !before.has(o)).forEach((o) => group.add(o));
+      scene.add(group);
+      return group;
+    }
+    const homeGroup = buildInGroup(buildWoodCabin, buildHallwayAndStore, buildCaveMaze);
+    // Make the cabin, store and cave 35% bigger (visuals and collision together)
+    homeGroup.scale.set(HOME_SCALE, 1, HOME_SCALE);
+    for (const b of solidBoxes) { b.min.x *= HOME_SCALE; b.max.x *= HOME_SCALE; b.min.z *= HOME_SCALE; b.max.z *= HOME_SCALE; }
+    for (const s of stepSurfaces) { s.minX *= HOME_SCALE; s.maxX *= HOME_SCALE; s.minZ *= HOME_SCALE; s.maxZ *= HOME_SCALE; }
+    for (const p of [betaPedestalPos, badgePedestalPos]) { p.x *= HOME_SCALE; p.z *= HOME_SCALE; }
+    for (const o of collectibleOrbs) { o.mesh.position.x *= HOME_SCALE; o.mesh.position.z *= HOME_SCALE; homeGroup.remove(o.mesh); scene.add(o.mesh); }
     buildShadowMonster();
-    buildDreamcoreBackrooms();
-    buildMoonlitGrove();
-    buildSkybridgeObby();
+    const mapGroups = {
+      cabin: homeGroup,
+      backrooms: buildInGroup(buildDreamcoreBackrooms),
+      grove: buildInGroup(buildMoonlitGrove),
+      obby: buildInGroup(buildSkybridgeObby),
+      forest: buildInGroup(buildForest)
+    };
+    mapGroups.cave = homeGroup;
+
+    // =========================================================================
+    // LIGHTING: a small pool of real lights follows the nearest lamps
+    // =========================================================================
+    const lampSources = [];
+    Object.values(mapGroups).filter((g, i, a) => a.indexOf(g) === i).forEach((group) => {
+      group.traverse((o) => {
+        if (o.isPointLight) { o.visible = false; lampSources.push({ light: o, group, pos: new THREE.Vector3(), d: 0 }); }
+        if (o.isHemisphereLight) o.intensity *= 0.5;
+      });
+    });
+    const lightPool = Array.from({ length: 8 }, () => { const l = new THREE.PointLight(0xffffff, 0, 10, 1.4); scene.add(l); return l; });
+    function updateLights() {
+      scene.updateMatrixWorld();
+      const active = lampSources.filter((s) => s.group.visible);
+      for (const s of active) { s.light.getWorldPosition(s.pos); s.d = s.pos.distanceTo(playerRig.position) - s.light.distance * 0.5; }
+      active.sort((a, b) => a.d - b.d);
+      lightPool.forEach((l, i) => {
+        const s = active[i];
+        if (!s) { l.intensity = 0; return; }
+        l.position.copy(s.pos); l.color.copy(s.light.color);
+        l.intensity = s.light.intensity * 2.2; l.distance = s.light.distance * 1.35;
+      });
+      const p = playerRig.position;
+      rimDirLight.target.position.copy(p);
+      rimDirLight.position.set(p.x + 14, p.y + 30, p.z - 12);
+    }
+
+    // Gradient sky for the outdoor maps
+    const skyUniforms = { top: { value: new THREE.Color() }, low: { value: new THREE.Color() } };
+    const skyDome = new THREE.Mesh(new THREE.SphereGeometry(140, 32, 16), new THREE.ShaderMaterial({
+      uniforms: skyUniforms, side: THREE.BackSide, depthWrite: false, fog: false,
+      vertexShader: "varying vec3 v; void main(){ v = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }",
+      fragmentShader: "uniform vec3 top; uniform vec3 low; varying vec3 v; void main(){ float h = clamp(normalize(v).y*1.4,0.0,1.0); gl_FragColor = vec4(mix(low,top,h),1.0); \n#include <colorspace_fragment>\n }"
+    }));
+    skyDome.renderOrder = -1;
+    scene.add(skyDome);
+
+    const MAP_NAMES = { cabin: "Cabin", forest: "Forest", cave: "Cave Maze", backrooms: "Backrooms", grove: "Moonlit Grove", obby: "Skybridge Obby" };
+    // [background, fog density, sky light, ground light, ambient strength, sun colour, sun strength]
+    const MAP_LOOKS = {
+      cabin: [0x08090d, 0.014, 0xffe6c7, 0x2a3142, 1.1, 0xffd7a8, 0.5],
+      cave: [0x05070c, 0.022, 0x9fc4ff, 0x1d2330, 0.8, 0x9fbfff, 0.25],
+      backrooms: [0xc9bf8b, 0.006, 0xfff6cf, 0x8a7d4d, 1.35, 0xfff2bf, 0.15],
+      grove: [0x1b2650, 0.006, 0xb4c6ff, 0x233052, 1.0, 0xbcd0ff, 1.3],
+      obby: [0x25386f, 0.004, 0xcfe0ff, 0x30305a, 1.2, 0xffe2c0, 2.0],
+      forest: [0x9fd0e8, 0.008, 0xcfeaff, 0x3d5a2a, 1.5, 0xfff0cf, 2.6]
+    };
+    function applyMapLook(mapId) {
+      const [bg, fog, sky, ground, amb, sun, sunPower] = MAP_LOOKS[mapId] || MAP_LOOKS.cabin;
+      scene.background = new THREE.Color(bg);
+      scene.fog = new THREE.FogExp2(bg, fog);
+      hemiLight.color.set(sky); hemiLight.groundColor.set(ground); hemiLight.intensity = amb;
+      rimDirLight.color.set(sun); rimDirLight.intensity = sunPower;
+      const group = mapGroups[mapId] || homeGroup;
+      Object.values(mapGroups).forEach((g) => { g.visible = g === group; });
+      collectibleOrbs.forEach((o) => { o.mesh.visible = group === homeGroup; });
+      skyDome.visible = mapId === "forest" || mapId === "obby";
+      skyUniforms.top.value.set(mapId === "forest" ? 0x3f8fd6 : 0x0d1438);
+      skyUniforms.low.value.set(bg);
+      setForestForm(mapId === "forest");
+    }
+
+    // =========================================================================
+    // FOREST MONKEY FORM (chunky low-poly look, only while in the forest)
+    // =========================================================================
+    const matForest = new THREE.MeshLambertMaterial({ color: 0x8a5a36, flatShading: true });
+    const matForestSkin = new THREE.MeshLambertMaterial({ color: 0xd2a47c, flatShading: true });
+    const matForestDark = new THREE.MeshBasicMaterial({ color: 0x14100e });
+    function part(parent, geo, mat, x, y, z, sx = 1, sy = 1, sz = 1) {
+      const m = new THREE.Mesh(geo, mat);
+      m.position.set(x, y, z); m.scale.set(sx, sy, sz); parent.add(m); return m;
+    }
+    function makeForestHand(hand, side) {
+      const normal = [...hand.group.children];
+      const low = new THREE.Group();
+      part(low, new THREE.IcosahedronGeometry(0.1, 0), matForestSkin, 0, 0, 0, 1.15, 0.7, 1.15);
+      for (let i = -1; i <= 1; i++) part(low, new THREE.BoxGeometry(0.045, 0.045, 0.12), matForestSkin, i * 0.052, 0, -0.13);
+      part(low, new THREE.BoxGeometry(0.045, 0.045, 0.09), matForestSkin, side * -0.11, -0.01, -0.03).rotation.y = side * 0.7;
+      low.visible = false;
+      hand.group.add(low);
+      return { normal, low };
+    }
+    function makeForestAvatar() {
+      const body = new THREE.Group(), head = new THREE.Group();
+      part(body, new THREE.IcosahedronGeometry(0.3, 1), matForest, 0, 0.36, 0.02, 1.15, 1.2, 0.85);
+      part(body, new THREE.IcosahedronGeometry(0.2, 1), matForestSkin, 0, 0.34, -0.17, 1.1, 1.2, 0.5);
+      part(head, new THREE.IcosahedronGeometry(0.24, 1), matForest, 0, 0, 0, 1.05, 1, 1);
+      part(head, new THREE.IcosahedronGeometry(0.15, 1), matForestSkin, 0, -0.05, -0.17, 1.15, 0.85, 0.6);
+      for (const s of [-1, 1]) {
+        part(head, new THREE.SphereGeometry(0.032, 8, 6), matForestDark, s * 0.075, 0.045, -0.228);
+        part(head, new THREE.SphereGeometry(0.011, 6, 5), matForestDark, s * 0.03, -0.045, -0.262);
+        part(head, new THREE.CylinderGeometry(0.07, 0.07, 0.04, 8), matForest, s * 0.24, 0.03, 0).rotation.z = Math.PI / 2;
+      }
+      part(head, new THREE.BoxGeometry(0.11, 0.015, 0.02), matForestDark, 0, -0.11, -0.25);
+      head.position.set(0, 0.82, -0.02);
+      body.add(head);
+      body.traverse((o) => o.layers.set(1));
+      body.visible = false;
+      mirrorAvatar.group.add(body);
+      return { body, head };
+    }
+    const forestHands = [makeForestHand(handL, -1), makeForestHand(handR, 1)];
+    const forestAvatar = makeForestAvatar();
+    const normalHead = mirrorAvatar.head;
+    const normalBody = mirrorAvatar.group.children.filter((o) => o !== forestAvatar.body &&
+      ![mirrorAvatar.armL, mirrorAvatar.armR, mirrorAvatar.shoulderL, mirrorAvatar.shoulderR].includes(o));
+    function setForestForm(on) {
+      forestHands.forEach((h) => { h.normal.forEach((o) => { o.visible = !on; }); h.low.visible = on; });
+      if (!on) { handL.wristBadge.visible = state.hasMazeBadge; handR.betaWristBadge.visible = state.hasBetaBadge; }
+      normalBody.forEach((o) => { o.visible = !on; });
+      forestAvatar.body.visible = on;
+      mirrorAvatar.head = on ? forestAvatar.head : normalHead;
+      mirrorAvatar.head.add(mirrorAvatar.accessoryGroup);
+      for (const m of [trackedArmL, trackedArmR, mirrorAvatar.armL, mirrorAvatar.armR, mirrorAvatar.shoulderL, mirrorAvatar.shoulderR]) m.material = on ? matForest : matFur;
+      matForest.color.copy(state.equippedCosmetic === "cloud-white" ? new THREE.Color(0x8a5a36) : matFur.color);
+    }
+
+    // A nicer normal model: fluffy tufts, curled tail and bright eye rims
+    (function polishNormalMonkey() {
+      const tuft = new THREE.ConeGeometry(0.04, 0.13, 6);
+      for (let i = -2; i <= 2; i++) part(normalHead, tuft, matFur, i * 0.045, 0.245 - Math.abs(i) * 0.012, -0.03).rotation.z = -i * 0.28;
+      for (const s of [-1, 1]) for (let i = 0; i < 3; i++) part(normalHead, tuft, matFur, s * 0.2, -0.06 - i * 0.045, -0.06).rotation.z = s * (1.9 + i * 0.25);
+      const curve = new THREE.CatmullRomCurve3([[0, 0.18, 0.18], [0, 0.08, 0.42], [0, 0.22, 0.6], [0, 0.45, 0.58], [0, 0.47, 0.45]].map((p) => new THREE.Vector3(...p)));
+      const tail = part(mirrorAvatar.group, new THREE.TubeGeometry(curve, 32, 0.045, 10), matFur, 0, 0, 0);
+      normalHead.traverse((o) => o.layers.set(1));
+      tail.layers.set(1);
+    })();
+    normalBody.push(mirrorAvatar.group.children[mirrorAvatar.group.children.length - 1]);
+
 
     // =========================================================================
     // COLLISION RESOLUTION & INPUT CONTROLS
@@ -2146,7 +2401,8 @@
     }
 
     function isHandTouchingSolid(pos,radius=.14) {
-      if(pos.y<=.17)return true;
+      if(currentMap!=="obby"&&pos.y<=.17)return true;
+      for(const s of stepSurfaces) if(pos.x>=s.minX&&pos.x<=s.maxX&&pos.z>=s.minZ&&pos.z<=s.maxZ&&Math.abs(pos.y-s.maxY)<radius)return true;
       const r2=radius*radius;
       for(const box of solidBoxes) {
         const cx=THREE.MathUtils.clamp(pos.x,box.min.x,box.max.x);
@@ -2174,7 +2430,8 @@
     }
 
     function getFloorSupportY(pos) {
-      let floorY = 0;
+      const base = currentMap === "obby" && pos.x > 800 ? -40 : 0;
+      let floorY = base;
       for (const step of stepSurfaces) {
         if (pos.x >= step.minX && pos.x <= step.maxX && pos.z >= step.minZ && pos.z <= step.maxZ) {
           if (pos.y + 0.24 >= step.maxY && step.maxY > floorY) {
@@ -2194,13 +2451,17 @@
     function travelToMap(mapId, notify=true) {
       const target=worldMapStarts[mapId]||worldMapStarts.cabin;
       currentMap=mapId;
+      applyMapLook(mapId);
+      climb.anchor=null;
       playerRig.position.copy(target);
       velocity.set(0,0,0);yaw=0;pitch=0;state.grounded=true;
-      if(mapId==="backrooms") { if(shadowMonster) shadowMonster.position.set(70+5.1*10.5,0,-50+5.1*10.5); scene.background=new THREE.Color(0xc9bf8b);scene.fog=new THREE.FogExp2(0xc9bf8b,.0038); }
-      else if(mapId==="grove") { if(shadowMonster) shadowMonster.position.set(-24.0,0,5.2); scene.background=new THREE.Color(0x111a39);scene.fog=new THREE.FogExp2(0x111a39,.0045); }
-      else if(mapId==="obby") { if(shadowMonster) shadowMonster.position.set(-24.0,0,5.2); scene.background=new THREE.Color(0x111a36);scene.fog=new THREE.FogExp2(0x111a36,.0025); }
-      else { if(shadowMonster) shadowMonster.position.set(-24.0,0,5.2); scene.background=new THREE.Color(0x050608);scene.fog=new THREE.FogExp2(0x07080b,.022); }
-      if(notify) toast(mapId==="backrooms"?"Entered the Dreamcore Backrooms":mapId==="grove"?"Welcome to Moonlit Grove":mapId==="cave"?"Entered the Cave Maze":"Returned to Wood Cabin");
+      if(shadowMonster) {
+        if(mapId==="backrooms") shadowMonster.position.set(200+5.1*14.5,0,-74+5.1*14.5);
+        else shadowMonster.position.copy(MONSTER_HOME);
+        shadowMonster.visible = mapId==="backrooms"||mapId==="cabin"||mapId==="cave";
+        monsterAlerted=false; monsterLostTimer=0;
+      }
+      if(notify) toast(`Teleported to ${MAP_NAMES[mapId]||"Cabin"}`);
       renderGamePanel();
     }
     function recenterCabin(notify = true) { travelToMap("cabin",notify); }
@@ -2227,84 +2488,278 @@
     grip1.add(controllerModelFactory.createControllerModel(grip1));
     viewOffset.add(controller0, controller1, grip0, grip1);
 
-    // World-space settings panel attached to the headset, opened by the left controller menu button.
-    const vrMenu=new THREE.Group();vrMenu.position.set(-.54,-.12,-.92);vrMenu.visible=false;camera.add(vrMenu);
-    const vrMenuCanvas=document.createElement("canvas");vrMenuCanvas.width=720;vrMenuCanvas.height=560;
-    const vrMenuCtx=vrMenuCanvas.getContext("2d");
-    const vrMenuTex=new THREE.CanvasTexture(vrMenuCanvas);vrMenuTex.colorSpace=THREE.SRGBColorSpace;
-    const vrMenuBoard=new THREE.Mesh(new THREE.PlaneGeometry(.72,.56),new THREE.MeshBasicMaterial({map:vrMenuTex,transparent:true,side:THREE.DoubleSide}));vrMenu.add(vrMenuBoard);
-    const vrMenuHitboxes=[];
+    // =========================================================================
+    // TELEPORT MENU + ANIMATED SECRET MENU (in-world panels)
+    // =========================================================================
+    state.flying = false;
+    const climb = { anchor: null, hold: [false, false] };
+    function makePanel() {
+      const canvas = document.createElement("canvas"); canvas.width = 720; canvas.height = 640;
+      const ctx = canvas.getContext("2d");
+      const tex = new THREE.CanvasTexture(canvas); tex.colorSpace = THREE.SRGBColorSpace;
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(0.72, 0.64), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthTest: false, side: THREE.DoubleSide, fog: false, toneMapped: false }));
+      mesh.position.set(0, -0.04, -0.85); mesh.renderOrder = 999; mesh.visible = false;
+      camera.add(mesh);
+      return { canvas, ctx, tex, mesh, buttons: [], open: 0 };
+    }
+    const vrMenu = makePanel(), secretMenu = makePanel();
+
+    // Buttons are stored in canvas pixels, so what you see is exactly what you can click
+    function button(panel, label, x, y, w, h, action, color = "#35518c") {
+      const c = panel.ctx;
+      c.fillStyle = color; c.beginPath(); c.roundRect(x, y, w, h, 18); c.fill();
+      c.strokeStyle = "rgba(255,255,255,.45)"; c.lineWidth = 2; c.stroke();
+      c.fillStyle = "#fff"; c.font = "800 28px system-ui"; c.textAlign = "center"; c.textBaseline = "middle";
+      c.fillText(label, x + w / 2, y + h / 2); c.textAlign = "left"; c.textBaseline = "alphabetic";
+      panel.buttons.push({ x, y, w, h, action });
+    }
+    function frameBg(panel, title, a, b) {
+      const c = panel.ctx; panel.buttons.length = 0;
+      c.clearRect(0, 0, 720, 640);
+      const g = c.createLinearGradient(0, 0, 720, 640); g.addColorStop(0, a); g.addColorStop(1, b);
+      c.fillStyle = g; c.beginPath(); c.roundRect(8, 8, 704, 624, 34); c.fill();
+      c.fillStyle = "#fff"; c.font = "900 36px system-ui"; c.fillText(title, 36, 62);
+    }
+    const TELEPORTS = ["cabin", "forest", "cave", "backrooms", "grove", "obby"];
     function drawVRMenu() {
-      const c=vrMenuCtx;c.clearRect(0,0,720,560);
-      const g=c.createLinearGradient(0,0,720,560);g.addColorStop(0,"rgba(18,29,54,.97)");g.addColorStop(1,"rgba(8,13,27,.97)");
-      c.fillStyle=g;c.beginPath();c.roundRect(8,8,704,544,34);c.fill();
-      c.strokeStyle="rgba(160,194,255,.6)";c.lineWidth=3;c.stroke();
-      c.fillStyle="#f3f6ff";c.font="800 34px system-ui";c.fillText("RUNNER SETTINGS",38,62);
-      c.fillStyle="#a9badc";c.font="22px system-ui";c.fillText("Adjust your position and arm reach",38,98);
-      function row(y,label,value,minus,plus) {
-        c.fillStyle="#eaf0ff";c.font="700 26px system-ui";c.fillText(label,38,y+5);
-        c.fillStyle="#a9c5ff";c.font="700 25px system-ui";c.textAlign="right";c.fillText(value,674,y+5);c.textAlign="left";
-        [[minus,38],[plus,574]].forEach(([txt,x])=>{c.fillStyle="rgba(121,160,255,.2)";c.beginPath();c.roundRect(x,y+24,108,62,14);c.fill();c.strokeStyle="rgba(160,194,255,.5)";c.stroke();c.fillStyle="#eff4ff";c.font="800 29px system-ui";c.fillText(txt,x+40,y+65);});
+      frameBg(vrMenu, "TELEPORT", "rgba(18,29,54,.97)", "rgba(8,13,27,.97)");
+      TELEPORTS.forEach((id, i) => button(vrMenu, `${i + 1}  ${MAP_NAMES[id]}`, 36 + (i % 2) * 332, 92 + Math.floor(i / 2) * 102, 316, 86, () => { travelToMap(id); toggleVRSettingsMenu(false); }, id === currentMap ? "#2f8f68" : "#35518c"));
+      const c = vrMenu.ctx;
+      const row = (y, label, value, down, up) => {
+        button(vrMenu, "−", 36, y, 90, 64, down); button(vrMenu, "+", 594, y, 90, 64, up);
+        c.fillStyle = "#eaf0ff"; c.font = "700 28px system-ui"; c.textAlign = "center"; c.fillText(`${label}: ${value}`, 360, y + 42); c.textAlign = "left";
+      };
+      row(408, "Height", `${state.headFloorOffset.toFixed(2)} m`, () => tune("headFloorOffset", -0.05, 0.4, 1.65), () => tune("headFloorOffset", 0.05, 0.4, 1.65));
+      row(486, "Arms", `${state.armLength.toFixed(2)}x`, () => tune("armLength", -0.05, 0.65, 1.7), () => tune("armLength", 0.05, 0.65, 1.7));
+      button(vrMenu, "Close (M)", 250, 564, 220, 54, () => toggleVRSettingsMenu(false), "#4a4f63");
+      vrMenu.tex.needsUpdate = true;
+    }
+    function tune(key, step, min, max) {
+      state[key] = THREE.MathUtils.clamp(state[key] + step, min, max);
+      const [slider, label, unit] = key === "armLength" ? ["armSlider", "armVal", "x"] : ["heightSlider", "heightVal", "m"];
+      document.getElementById(slider).value = state[key];
+      document.getElementById(label).textContent = `${state[key].toFixed(2)}${unit}`;
+      saveProgress(); drawVRMenu();
+    }
+    const stars = Array.from({ length: 70 }, () => [Math.random(), Math.random(), 0.3 + Math.random()]);
+    function drawSecretMenu(t) {
+      frameBg(secretMenu, "★ SECRET POWERS ★", "rgba(48,8,78,.97)", "rgba(4,10,40,.97)");
+      const c = secretMenu.ctx;
+      for (const [x, y, v] of stars) {
+        c.fillStyle = `rgba(255,255,255,${0.25 + 0.5 * Math.abs(Math.sin(t * 3 * v + x * 9))})`;
+        c.fillRect(20 + ((x * 680 + t * 25 * v) % 680), 80 + y * 530, 3, 3);
       }
-      row(160,"Player height",`${state.headFloorOffset.toFixed(2)} m`,"−","+");
-      row(315,"Arm extension",`${state.armLength.toFixed(2)}×`,"−","+");
-      const mapName={cabin:"CABIN",cave:"CAVE MAZE",backrooms:"BACKROOMS",grove:"MOONLIT GROVE"}[currentMap]||"CABIN";
-      row(425,"World",mapName,"‹","›");
-      c.fillStyle="rgba(255,255,255,.06)";c.beginPath();c.roundRect(255,505,210,48,14);c.fill();
-      c.fillStyle="#eaf0ff";c.font="700 21px system-ui";c.textAlign="center";c.fillText("CLOSE  (MENU)",360,536);c.textAlign="left";
-      vrMenuTex.needsUpdate=true;
-      vrMenuHitboxes.length=0;
-      vrMenuHitboxes.push({action:"heightDown",x:-.308,y:.105,w:.108,h:.062},{action:"heightUp",x:.228,y:.105,w:.108,h:.062});
-      vrMenuHitboxes.push({action:"armDown",x:-.308,y:-.055,w:.108,h:.062},{action:"armUp",x:.228,y:-.055,w:.108,h:.062});
-      vrMenuHitboxes.push({action:"mapPrev",x:-.308,y:-.19,w:.108,h:.062},{action:"mapNext",x:.228,y:-.19,w:.108,h:.062});
-      vrMenuHitboxes.push({action:"close",x:0,y:-.255,w:.21,h:.048});
+      c.strokeStyle = `hsl(${(t * 90) % 360} 100% 65%)`; c.lineWidth = 8; c.beginPath(); c.roundRect(12, 12, 696, 616, 30); c.stroke();
+      const pulse = (i) => `hsl(${(t * 40 + i * 65) % 360} 70% 38%)`;
+      [["1  Spawn black hole", spawnBlackHole], [`2  Fly: ${state.flying ? "ON" : "OFF"}`, toggleFly], ["3  Meteor crash", meteorShower], ["4  Clear everything", clearPowers], ["5  Close", () => toggleSecret(false)]]
+        .forEach(([label, fn], i) => button(secretMenu, label, 90, 100 + i * 100, 540, 82, fn, pulse(i)));
+      secretMenu.tex.needsUpdate = true;
     }
-    function toggleVRSettingsMenu(force) { vrMenu.visible=typeof force==="boolean"?force:!vrMenu.visible; if(vrMenu.visible){drawVRMenu();toast("Runner settings opened");} }
-    function changeVRSetting(action) {
-      if(action==="heightDown")state.headFloorOffset=Math.max(.4,state.headFloorOffset-.05);
-      if(action==="heightUp")state.headFloorOffset=Math.min(1.65,state.headFloorOffset+.05);
-      if(action==="armDown")state.armLength=Math.max(.65,state.armLength-.05);
-      if(action==="armUp")state.armLength=Math.min(1.7,state.armLength+.05);
-      if(action==="mapPrev"||action==="mapNext") {
-        const ids=["cabin","cave","backrooms","grove","obby"];
-        const index=ids.indexOf(currentMap),next=(index+(action==="mapNext"?1:ids.length-1))%ids.length;
-        travelToMap(ids[next]);
+    function toggleVRSettingsMenu(force) {
+      const on = typeof force === "boolean" ? force : !vrMenu.mesh.visible;
+      vrMenu.mesh.visible = on;
+      if (on) { secretMenu.mesh.visible = false; vrMenu.open = 0; drawVRMenu(); }
+    }
+    function toggleSecret(force) {
+      const on = typeof force === "boolean" ? force : !secretMenu.mesh.visible;
+      secretMenu.mesh.visible = on;
+      if (on) { vrMenu.mesh.visible = false; secretMenu.open = 0; playBadgeChimeSFX(); toast("SECRET MENU UNLOCKED"); }
+    }
+    function menuKey(code) {
+      if (code === "KeyM") { toggleVRSettingsMenu(); return true; }
+      if (code === "KeyB") { // desktop: tap B three times fast
+        const now = performance.now();
+        secretTaps.keys = [...secretTaps.keys.filter((x) => now - x < 1200), now];
+        if (secretMenu.mesh.visible) toggleSecret(false);
+        else if (secretTaps.keys.length >= 3) { secretTaps.keys = []; toggleSecret(true); }
+        return true;
       }
-      if(action==="close"){toggleVRSettingsMenu(false);return;}
-      const hs=document.getElementById("heightSlider"),hv=document.getElementById("heightVal");
-      const ars=document.getElementById("armSlider"),arv=document.getElementById("armVal");
-      if(hs)hs.value=state.headFloorOffset;if(hv)hv.textContent=`${state.headFloorOffset.toFixed(2)}m`;
-      if(ars)ars.value=state.armLength;if(arv)arv.textContent=`${state.armLength.toFixed(2)}x`;
-      saveProgress();drawVRMenu();
+      const panel = secretMenu.mesh.visible ? secretMenu : vrMenu.mesh.visible ? vrMenu : null;
+      const n = /^Digit([1-6])$/.exec(code);
+      if (panel && n) { panel.buttons[Number(n[1]) - 1]?.action(); if (panel === vrMenu) drawVRMenu(); return true; }
+      return false;
     }
-    const vrMenuRaycaster=new THREE.Raycaster();
-    function interactVRMenu(controller) {
-      if(!vrMenu.visible)return;
-      const origin=new THREE.Vector3().setFromMatrixPosition(controller.matrixWorld);
-      const direction=new THREE.Vector3(0,0,-1).applyQuaternion(controller.getWorldQuaternion(new THREE.Quaternion()));
-      vrMenu.updateMatrixWorld(true);vrMenuBoard.updateMatrixWorld(true);
-      vrMenuRaycaster.set(origin,direction);
-      const hit=vrMenuRaycaster.intersectObject(vrMenuBoard,false)[0];
-      if(!hit)return;
-      const local=vrMenu.worldToLocal(hit.point.clone());
-      for(const h of vrMenuHitboxes) if(Math.abs(local.x-h.x)<h.w/2&&Math.abs(local.y-h.y)<h.h/2){changeVRSetting(h.action);return;}
+    // VR: pull BOTH triggers 3 times each within 1.5 seconds
+    const secretTaps = { hands: [[], []], keys: [] };
+    const menuRay = new THREE.Raycaster();
+    function onTrigger(controller, index) {
+      const panel = secretMenu.mesh.visible ? secretMenu : vrMenu.mesh.visible ? vrMenu : null;
+      if (panel) {
+        scene.updateMatrixWorld(true);
+        const origin = new THREE.Vector3().setFromMatrixPosition(controller.matrixWorld);
+        const direction = new THREE.Vector3(0, 0, -1).applyQuaternion(controller.getWorldQuaternion(new THREE.Quaternion()));
+        menuRay.set(origin, direction);
+        const hit = menuRay.intersectObject(panel.mesh, false)[0];
+        if (hit) {
+          const px = hit.uv.x * 720, py = (1 - hit.uv.y) * 640;
+          panel.buttons.find((b) => px >= b.x && px <= b.x + b.w && py >= b.y && py <= b.y + b.h)?.action();
+          return;
+        }
+      }
+      const now = performance.now();
+      secretTaps.hands[index] = [...secretTaps.hands[index].filter((x) => now - x < 1500), now];
+      if (secretTaps.hands.every((h) => h.filter((x) => now - x < 1500).length >= 3)) { secretTaps.hands = [[], []]; toggleSecret(true); }
     }
-    drawVRMenu();
+    // Laser pointers so you can see what you are aiming at
+    const lasers = [controller0, controller1].map((c) => {
+      const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(0, 0, -1.4)]), new THREE.LineBasicMaterial({ color: 0x9fd0ff }));
+      line.visible = false; c.add(line); return line;
+    });
+    let menuTimer = 0;
+    function updateMenus(dt, t) {
+      for (const panel of [vrMenu, secretMenu]) {
+        if (!panel.mesh.visible) continue;
+        panel.open = Math.min(1, panel.open + dt * 3.5);
+        const k = panel.open - 1, s = 1 + 2.7 * k * k * k + 1.7 * k * k; // pop-in bounce
+        panel.mesh.scale.setScalar(Math.max(0.01, s));
+        panel.mesh.rotation.y = (1 - panel.open) * 1.2;
+      }
+      menuTimer += dt;
+      if (secretMenu.mesh.visible && menuTimer > 0.05) { menuTimer = 0; drawSecretMenu(t); }
+      lasers.forEach((l) => { l.visible = renderer.xr.isPresenting && (vrMenu.mesh.visible || secretMenu.mesh.visible); });
+    }
+    [controller0, controller1].forEach((c, i) => {
+      c.addEventListener("squeezestart", () => { climb.hold[i] = true; });
+      c.addEventListener("squeezeend", () => { climb.hold[i] = false; });
+    });
+
+    // Climbing: grip a surface, then pull yourself along it
+    function climbXR(dt, hands, strokes) {
+      if (climb.anchor !== null && !climb.hold[climb.anchor]) climb.anchor = null;
+      for (let i = 0; i < 2; i++) if (climb.anchor === null && climb.hold[i] && isHandTouchingSolid(hands[i], 0.22)) climb.anchor = i;
+      if (climb.anchor === null || !prevHandsReady || dt <= 0) return false;
+      const pull = strokes[climb.anchor].clone().multiplyScalar(-1);
+      moveBodyWithCollisions(pull.clone().addScaledVector(velocity, -dt));
+      velocity.copy(pull.divideScalar(dt)).clampLength(0, 8);
+      return true;
+    }
+
+    // =========================================================================
+    // SECRET POWERS: FLYING, BLACK HOLES, METEORS
+    // =========================================================================
+    function toggleFly() { state.flying = !state.flying; velocity.set(0, 0, 0); toast(state.flying ? "FLY MODE ON (Space up, Shift down / right stick)" : "Fly mode off"); }
+    function flyMoveXR(session, dt) {
+      const want = new THREE.Vector3();
+      const q = renderer.xr.getCamera(camera).quaternion;
+      for (const src of session?.inputSources || []) {
+        const a = src.gamepad?.axes;
+        if (!a || a.length < 4) continue;
+        const x = Math.abs(a[2]) > 0.16 ? a[2] : 0, y = Math.abs(a[3]) > 0.16 ? a[3] : 0;
+        if (src.handedness === "left") want.add(new THREE.Vector3(x, 0, y).applyQuaternion(q).multiplyScalar(13));
+        else want.y += -y * 9;
+      }
+      velocity.lerp(want, 1 - Math.exp(-6 * dt));
+    }
+    const holes = [], meteors = [], bursts = [];
+    let shake = 0;
+    const flash = new THREE.PointLight(0xff8a3c, 0, 45, 1.2); scene.add(flash);
+    const rockGeo = new THREE.IcosahedronGeometry(1, 0), sparkGeo = new THREE.SphereGeometry(1, 6, 5);
+    function aimPoint(distance) {
+      const dir = new THREE.Vector3(), from = new THREE.Vector3();
+      camera.getWorldPosition(from); camera.getWorldDirection(dir);
+      return from.addScaledVector(dir, distance);
+    }
+    function spawnBlackHole() {
+      if (holes.length >= 3) removeEffect(holes, 0);
+      const group = new THREE.Group();
+      group.position.copy(aimPoint(9));
+      group.position.y = Math.max(group.position.y, getFloorSupportY(playerRig.position) + 2.5);
+      group.add(new THREE.Mesh(new THREE.SphereGeometry(0.9, 24, 18), new THREE.MeshBasicMaterial({ color: 0x000000, fog: false })));
+      const rings = [0xffa23a, 0xb45cff, 0x49b8ff].map((color, i) => {
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(1.35 + i * 0.5, 0.13 - i * 0.03, 8, 64), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending }));
+        ring.rotation.x = Math.PI / 2 + 0.25 * i; group.add(ring); return ring;
+      });
+      const debris = Array.from({ length: 50 }, (_, i) => {
+        const m = new THREE.Mesh(sparkGeo, new THREE.MeshBasicMaterial({ color: i % 2 ? 0xffc27a : 0xc99bff }));
+        m.scale.setScalar(0.05); group.add(m);
+        return { m, a: Math.random() * 6.28, r: 1 + Math.random() * 4, y: Math.random() - 0.5 };
+      });
+      scene.add(group);
+      holes.push({ group, rings, debris, life: 12 });
+    }
+    function meteorShower() {
+      const target = aimPoint(16);
+      const floor = getFloorSupportY(playerRig.position);
+      for (let i = 0; i < 6; i++) {
+        const end = new THREE.Vector3(target.x + (Math.random() - 0.5) * 12, Math.max(0, floor), target.z + (Math.random() - 0.5) * 12);
+        const mesh = new THREE.Mesh(rockGeo, new THREE.MeshStandardMaterial({ color: 0x3a241c, emissive: 0xff5a14, emissiveIntensity: 0.9, flatShading: true }));
+        mesh.scale.setScalar(0.5 + Math.random() * 0.6);
+        mesh.position.set(end.x + 14, end.y + 32 + i * 6, end.z - 8);
+        scene.add(mesh);
+        const velocityM = end.clone().sub(mesh.position).normalize().multiplyScalar(30);
+        meteors.push({ group: mesh, end, v: velocityM, trail: 0 });
+      }
+    }
+    function spark(pos, color, size, speed, life) {
+      const m = new THREE.Mesh(sparkGeo, new THREE.MeshBasicMaterial({ color, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+      m.position.copy(pos); m.scale.setScalar(size); scene.add(m);
+      const v = new THREE.Vector3(Math.random() - 0.5, Math.random() * 0.8, Math.random() - 0.5).multiplyScalar(speed);
+      bursts.push({ group: m, v, life, max: life });
+    }
+    function removeEffect(list, i) {
+      const [e] = list.splice(i, 1);
+      e.group.removeFromParent();
+      e.group.traverse((o) => { o.material?.dispose(); if (o.geometry && o.geometry !== rockGeo && o.geometry !== sparkGeo) o.geometry.dispose(); });
+    }
+    function clearPowers() { for (const list of [holes, meteors, bursts]) while (list.length) removeEffect(list, 0); flash.intensity = 0; shake = 0; }
+    function updatePowers(dt, t) {
+      for (let i = holes.length - 1; i >= 0; i--) {
+        const h = holes[i];
+        h.life -= dt;
+        h.rings.forEach((r, k) => { r.rotation.z += dt * (3 - k * 0.7); });
+        for (const d of h.debris) {
+          d.a += dt * (7 / d.r); d.r -= dt * 0.9; if (d.r < 0.9) d.r = 5;
+          d.m.position.set(Math.cos(d.a) * d.r, d.y * d.r * 0.3, Math.sin(d.a) * d.r);
+        }
+        h.group.scale.setScalar(Math.max(0.01, Math.min(1, (12 - h.life) * 2, h.life)));
+        const pull = h.group.position.clone().sub(playerRig.position);
+        const d = pull.length();
+        if (d < 14 && d > 1.5) velocity.addScaledVector(pull.normalize(), (1 - d / 14) * 24 * dt);
+        if (h.life <= 0) removeEffect(holes, i);
+      }
+      for (let i = meteors.length - 1; i >= 0; i--) {
+        const m = meteors[i];
+        m.group.position.addScaledVector(m.v, dt);
+        m.group.rotation.x += dt * 5;
+        if ((m.trail += dt) > 0.03) { m.trail = 0; spark(m.group.position, 0xff8c2e, 0.45, 2, 0.45); }
+        if (m.group.position.y <= m.end.y + 0.3) {
+          for (let k = 0; k < 28; k++) spark(m.end, k % 2 ? 0xffd25a : 0xff5a1f, 0.15 + Math.random() * 0.3, 16, 0.9);
+          flash.position.copy(m.end).y += 2; flash.intensity = 120; shake = 0.4;
+          const away = playerRig.position.clone().sub(m.end); const d = away.length();
+          if (d < 9) velocity.addScaledVector(away.setY(0.6).normalize(), (9 - d) * 1.6);
+          playSurfaceSFX("rock", 1.5);
+          removeEffect(meteors, i);
+        }
+      }
+      for (let i = bursts.length - 1; i >= 0; i--) {
+        const b = bursts[i];
+        b.life -= dt; b.v.y -= 9 * dt;
+        b.group.position.addScaledVector(b.v, dt);
+        b.group.material.opacity = Math.max(0, b.life / b.max);
+        if (b.life <= 0) removeEffect(bursts, i);
+      }
+      flash.intensity *= Math.exp(-6 * dt);
+      shake = Math.max(0, shake - dt);
+      // Screen shake on desktop only (shaking a headset causes motion sickness)
+      if (shake > 0 && !renderer.xr.isPresenting) { camera.position.x += (Math.random() - 0.5) * shake * 0.25; camera.position.y += (Math.random() - 0.5) * shake * 0.25; }
+    }
 
     let gripPressL = 0;
     let gripPressR = 0;
-    controller0.addEventListener("selectstart", () => { gripPressL = 1; if(vrMenu.visible)interactVRMenu(controller0); });
+    controller0.addEventListener("selectstart", () => { gripPressL = 1; onTrigger(controller0, 0); });
     controller0.addEventListener("selectend", () => { gripPressL = 0; });
-    controller1.addEventListener("selectstart", () => { gripPressR = 1; if(vrMenu.visible)interactVRMenu(controller1); });
+    controller1.addEventListener("selectstart", () => { gripPressR = 1; onTrigger(controller1, 1); });
     controller1.addEventListener("selectend", () => { gripPressR = 0; });
 
     window.addEventListener("keydown", (e) => {
       keys[e.code] = true;
+      if (e.repeat) { if (e.code === "Space") e.preventDefault(); return; }
+      if (menuKey(e.code)) return;
       if (e.code === "KeyR") recenterCabin(true);
       if (e.code === "KeyM") toggleVRSettingsMenu();
       if (e.code === "KeyQ") triggerDesktopSlap("left");
       if (e.code === "KeyE") triggerDesktopSlap("right");
-      if (e.code === "Space" && state.grounded) {
+      if (e.code === "Space" && state.grounded && !state.flying) {
         velocity.y = 6.4;
         state.grounded = false;
         playSurfaceSFX(state.surfaceKind, 0.8);
@@ -2380,7 +2835,7 @@
       menuButtonWasDown=menuDown;
       if(turnCooldown>0)turnCooldown-=dt;
 
-      velocity.y+=-17.5*dt;
+      if(state.flying) flyMoveXR(session,dt); else velocity.y+=-17.5*dt;
       moveBodyWithCollisions(velocity.clone().multiplyScalar(dt));
       const supportY=getFloorSupportY(playerRig.position);
       if(playerRig.position.y<=supportY+.025) {
@@ -2395,7 +2850,7 @@
       const rigQuat=playerRig.getWorldQuaternion(new THREE.Quaternion());
       const strokeL=localL.clone().sub(prevControllerLocalL).applyQuaternion(rigQuat);
       const strokeR=localR.clone().sub(prevControllerLocalR).applyQuaternion(rigQuat);
-      applyHandPush(curL,dt,strokeL);applyHandPush(curR,dt,strokeR);
+      if(!climbXR(dt,[curL,curR],[strokeL,strokeR])){applyHandPush(curL,dt,strokeL);applyHandPush(curR,dt,strokeR);}
       clampHand(curL);clampHand(curR);
       handL.group.position.copy(curL);handL.group.quaternion.copy(controller0.getWorldQuaternion(new THREE.Quaternion()));
       handR.group.position.copy(curR);handR.group.quaternion.copy(controller1.getWorldQuaternion(new THREE.Quaternion()));
@@ -2426,7 +2881,14 @@
         velocity.z += move.z * accel * dt;
       }
 
-      velocity.y += -19.0 * dt;
+      if (state.flying) {
+        const up = (keys["Space"] ? 1 : 0) - (keys["ShiftLeft"] || keys["ShiftRight"] ? 1 : 0);
+        const k = 1 - Math.exp(-6 * dt);
+        velocity.x += (move.x * 14 - velocity.x) * k;
+        velocity.z += (move.z * 14 - velocity.z) * k;
+        velocity.y += (up * 10 - velocity.y) * k;
+      } else velocity.y += -19.0 * dt;
+      if (keys["KeyF"] && isHandTouchingSolid(playerRig.position.clone().addScaledVector(forward, 0.6).setY(playerRig.position.y + 0.8), 0.45)) velocity.y = 4.5;
       moveBodyWithCollisions(velocity.clone().multiplyScalar(dt));
       const supportY = getFloorSupportY(playerRig.position);
       if (playerRig.position.y <= supportY) {
@@ -2481,7 +2943,7 @@
 
     function updateProgressHUD() {
       orbLabelEl.textContent = `ORBS: ${state.orbs}/10`;
-      const count = (state.hasMazeBadge ? 1 : 0) + (state.hasBetaBadge ? 1 : 0) + (state.hasDreamcoreBadge?1:0) + (state.hasGroveBadge?1:0);
+      const count = (state.hasMazeBadge ? 1 : 0) + (state.hasBetaBadge ? 1 : 0) + (state.hasDreamcoreBadge?1:0) + (state.hasGroveBadge?1:0) + (state.hasObbyBadge?1:0);
       badgeLabelEl.textContent = `BADGES: ${count}`;
       const creditsEl=document.getElementById("creditsLabel");if(creditsEl)creditsEl.textContent=`◈ ${state.credits}`;
       const panelBalance=document.getElementById("panelBalance");if(panelBalance)panelBalance.textContent=`◈ ${state.credits}`;
@@ -2501,6 +2963,9 @@
       playerRig.updateMatrixWorld(true);
       if (isXR) updateXR(dt, t);
       else updateDesktop(dt, t);
+      updatePowers(dt, t);
+      updateMenus(dt, t);
+      updateLights();
 
       // Sync Layer-1 Mirror Gorilla Avatar with Player Head & Rig
       if (mirrorAvatar && mirrorAvatar.group) {
@@ -2537,11 +3002,13 @@
 
       // Update current indoor zone & surface SFX type
       const px = playerRig.position.x;
-      if(currentMap==="backrooms") {state.zone="DREAMCORE BACKROOMS";state.surfaceKind="tile";}
+      if(currentMap==="forest") {state.zone="TALL PINE FOREST";state.surfaceKind="wood";}
+      else if(currentMap==="obby") {state.zone="SKYBRIDGE OBBY";state.surfaceKind="tile";}
+      else if(currentMap==="backrooms") {state.zone="DREAMCORE BACKROOMS";state.surfaceKind="tile";}
       else if(currentMap==="grove") {state.zone="MOONLIT GROVE";state.surfaceKind="rock";}
-      else if(currentMap==="cave"||px < -7.2) {state.zone="CAVE MAZE";state.surfaceKind="rock";}
-      else if(px > 13.0) {state.zone="COSMETIC STORE";state.surfaceKind="tile";}
-      else if(px > 7.0) {state.zone="STORE HALLWAY";state.surfaceKind="wood";}
+      else if(currentMap==="cave"||px < -7.2*HOME_SCALE) {state.zone="CAVE MAZE";state.surfaceKind="rock";}
+      else if(px > 13.0*HOME_SCALE) {state.zone="COSMETIC STORE";state.surfaceKind="tile";}
+      else if(px > 7.0*HOME_SCALE) {state.zone="STORE HALLWAY";state.surfaceKind="wood";}
       else {state.zone="WOOD CABIN";state.surfaceKind="wood";}
       zoneLabelEl.textContent = `ZONE: ${state.zone}`;
 
@@ -2559,7 +3026,7 @@
         orb.mesh.rotation.y = t * 2.2;
         orb.mesh.position.y = orb.baseY + Math.sin(t * 3.0 + orb.phase) * 0.07;
         if (playerRig.position.distanceTo(orb.mesh.position) < 1.35) {
-          scene.remove(orb.mesh);
+          orb.mesh.removeFromParent();
           collectibleOrbs.splice(i, 1);
           if (!state.collectedOrbIds.includes(orb.id)) {
             state.collectedOrbIds.push(orb.id);
@@ -2592,7 +3059,7 @@
       }
 
       // Cave shrine badge: step onto the gold crystal pedestal at the end of the maze.
-      if(!state.hasMazeBadge&&(currentMap==="cave"||currentMap==="cabin")&&px < -7.2&&playerRig.position.distanceTo(badgePedestalPos)<1.8) {
+      if(!state.hasMazeBadge&&(currentMap==="cave"||currentMap==="cabin")&&px < -7.2*HOME_SCALE&&playerRig.position.distanceTo(badgePedestalPos)<1.8) {
         state.hasMazeBadge=true;state.credits+=150;updateProgressHUD();saveProgress();playBadgeChimeSFX();
         toast("BADGE EARNED: CAVE EXPLORER +150 CREDITS");
       }
@@ -2607,14 +3074,18 @@
         toast("BADGE EARNED: MOONLIT WANDERER +200 CREDITS");
       }
 
+      if(currentMap==="obby") {
+        if(playerRig.position.y<-12){playerRig.position.copy(worldMapStarts.obby);velocity.set(0,0,0);toast("You fell! Back to the start");}
+        if(!state.hasObbyBadge&&playerRig.position.distanceTo(obbyFinish)<3){state.hasObbyBadge=true;state.credits+=250;updateProgressHUD();saveProgress();playBadgeChimeSFX();toast("BADGE EARNED: SKYBRIDGE CHAMPION +250 CREDITS");}
+      }
       if(badgeCrystalMesh){badgeCrystalMesh.rotation.y=t*1.35;badgeCrystalMesh.position.y=1.35+Math.sin(t*2.3)*.09;}
       // Cave crystal light flicker
       for (const cl of caveLanternLights) {
         cl.light.intensity = cl.base + Math.sin(t * 6.0 + cl.phase) * 0.22;
       }
       // Shadow Monster Cave Path Patrol + Line-of-Sight Chase (X < -8.0)
-      if (shadowMonster && cavePatrolPath.length > 0) {
-        const playerInCave = currentMap==="cave" || currentMap==="backrooms" || (currentMap==="cabin" && px < -8.0);
+      if (shadowMonster && caveNav && !state.flying && !(currentMap === "forest" || currentMap === "grove" || currentMap === "obby")) {
+        const playerInCave = currentMap==="backrooms" || ((currentMap==="cabin"||currentMap==="cave") && px < -8.0 * HOME_SCALE);
         const distToPlayer = shadowMonster.position.distanceTo(playerRig.position);
         const seesPlayer = playerInCave && hasLineOfSightToPlayer();
 
@@ -2626,7 +3097,17 @@
           if (monsterLostTimer <= 0) monsterAlerted = false;
         }
 
-        const goal = monsterAlerted && playerInCave ? playerRig.position : monsterTarget;
+        const chasing = monsterAlerted && playerInCave;
+        let goal = chasing ? playerRig.position : monsterTarget;
+        if (currentMap !== "backrooms" && caveWalkablePoints.length) {
+          const path = cavePath(shadowMonster.position, goal);
+          if (path.length > 1) goal = path[0];
+          else if (!chasing && !path.length) {
+            const pick = caveWalkablePoints[Math.floor(Math.random() * caveWalkablePoints.length)];
+            monsterTarget.set(pick.x * HOME_SCALE, 0, pick.z * HOME_SCALE);
+            goal = monsterTarget;
+          }
+        }
         const toGoal = new THREE.Vector3(goal.x - shadowMonster.position.x, 0, goal.z - shadowMonster.position.z);
         const dGoal = toGoal.length();
 
@@ -2644,15 +3125,15 @@
           }
         }
 
-        if (!monsterAlerted && dGoal < 0.85) {
-          patrolIndex = (patrolIndex + 1) % cavePatrolPath.length;
-          monsterTarget.copy(cavePatrolPath[patrolIndex]);
+        if (!monsterAlerted && shadowMonster.position.distanceTo(monsterTarget) < 1.0) {
+          const pick = caveWalkablePoints[Math.floor(Math.random() * caveWalkablePoints.length)];
+          monsterTarget.set(pick.x * HOME_SCALE, 0, pick.z * HOME_SCALE);
         } else if (dGoal > 0.05) {
           toGoal.normalize();
           const speed = monsterAlerted ? 4.35 : 2.15;
           shadowMonster.position.addScaledVector(toGoal, speed * dt);
           resolveRoomCollisions(shadowMonster.position, 0.45);
-          if (currentMap!=="backrooms" && shadowMonster.position.x > -8.6) shadowMonster.position.x = -8.6;
+          if (currentMap!=="backrooms" && shadowMonster.position.x > -8.6 * HOME_SCALE) shadowMonster.position.x = -8.6 * HOME_SCALE;
           shadowMonster.rotation.y = Math.atan2(toGoal.x, toGoal.z);
         }
 
@@ -2730,6 +3211,7 @@
         mirrorAvatar.accessoryGroup.traverse(obj=>obj.layers.set(1));
       }
       if(customFurPicker)customFurPicker.value=state.furHex;
+      if(currentMap==="forest")setForestForm(true);
       saveProgress();
     }
     function openGamePanel(tab="maps") { activePanelTab=tab;gamePanel.classList.add("open");gamePanel.setAttribute("aria-hidden","false");renderGamePanel(); }
@@ -2747,6 +3229,7 @@
           {id:"grove",name:"Moonlit Grove",tag:"CHILL EXPLORATION",desc:"A quiet dreamlike forest with glowing flowers, a moonlit pond and hidden crystal shrine.",glow:"rgba(142,158,255,.32)",detail:state.hasGroveBadge?"Badge collected":"Reward: Moonlit Wanderer badge + 200 credits"},
           {id:"obby",name:"Skybridge Obby",tag:"PARKOUR CHALLENGE",desc:"Leap across glowing floating platforms above the clouds. Fall and return to the start; reach the golden ring to earn the Skybridge Champion badge.",glow:"rgba(99,170,255,.32)",detail:state.hasObbyBadge?"Champion badge collected":"Reward: Skybridge Champion badge + 250 credits"}
         ];
+        maps.splice(1,0,{id:"forest",name:"Tall Pine Forest",tag:"CLIMBING MAP",desc:"Giant climbable trees, rope bridges, a treehouse and a new low-poly monkey look.",glow:"rgba(110,200,120,.32)",detail:"Grip (VR) or hold F to climb"});
         gamePanelContent.innerHTML=`<div class="game-grid">${maps.map(m=>`<div class="game-card" style="--card-glow:${m.glow}"><div><div class="tag">${m.tag}</div><h3>${m.name}</h3><p>${m.desc}</p></div><div class="card-foot"><span class="tag">${m.detail}</span><button class="primary" data-map="${m.id}">Enter</button></div></div>`).join("")}</div>`;
         gamePanelContent.querySelectorAll("[data-map]").forEach(b=>b.addEventListener("click",()=>{travelToMap(b.dataset.map);closeGamePanel();}));
       } else if(activePanelTab==="cosmetics") {
@@ -2875,11 +3358,11 @@
     heightSlider.addEventListener("input", () => {
       state.headFloorOffset = parseFloat(heightSlider.value);
       heightVal.textContent = `${state.headFloorOffset.toFixed(2)}m`;
-      drawVRMenu();saveProgress();
+      saveProgress();drawVRMenu();
     });
     const armSlider=document.getElementById("armSlider"),armVal=document.getElementById("armVal");
     armSlider.value=state.armLength;armVal.textContent=`${state.armLength.toFixed(2)}x`;
-    armSlider.addEventListener("input",()=>{state.armLength=parseFloat(armSlider.value);armVal.textContent=`${state.armLength.toFixed(2)}x`;drawVRMenu();saveProgress();});
+    armSlider.addEventListener("input",()=>{state.armLength=parseFloat(armSlider.value);armVal.textContent=`${state.armLength.toFixed(2)}x`;saveProgress();drawVRMenu();});
 
     document.getElementById("recenterBtn").addEventListener("click", () => recenterCabin(true));
 
